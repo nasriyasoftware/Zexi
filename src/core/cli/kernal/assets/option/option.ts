@@ -142,7 +142,6 @@ export class CLIOption<K extends OptionDataType = 'string'> {
         return this.#_configs.dataType;
     }
 
-    /*************  ✨ Windsurf Command ⭐  *************/
     /**
      * Get whether the option is required or not.
      *
@@ -150,7 +149,6 @@ export class CLIOption<K extends OptionDataType = 'string'> {
      *
      * @returns {boolean} Whether the option is required or not.
      */
-    /*******  b74cb0f5-d7ac-44aa-a310-41d1d124bcc3  *******/
     get required(): CLIOptionConfigType<K>["required"] {
         return this.#_configs.required;
     }

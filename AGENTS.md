@@ -408,6 +408,8 @@ A static command represents a node that can participate in a command tree.
 
 A dynamic command represents an executable command whose remaining CLI input belongs to that command rather than being resolved through statically registered child commands.
 
+After a non-delegating dynamic command is reached, ordinary tokens are collected as loose arguments rather than command words. The parser continues to recognize that command's declared options among those tokens until `--`. Tokens after `--` are positional arguments. In the command context, `args.loose` contains the ordinary dynamic tokens, `args.positional` contains the post-break tokens, and `args.all` contains both in that order.
+
 ---
 
 ## Dynamic Command Example
@@ -464,6 +466,8 @@ The result is a `ZexiDelegatorCommand`.
 A delegator command is therefore different from a normal dynamic command.
 
 It delegates command execution to another application rather than defining its own executable action.
+
+Unlike a non-delegating dynamic command, a delegator does not collect remaining ordinary tokens as loose arguments. The delegated application's command tree resolves them using the same token stream; options and command words accumulated before delegation remain part of the shared invocation context.
 
 Do not treat a delegator command as an ordinary dynamic command.
 
@@ -590,11 +594,25 @@ Use the command context rather than independently parsing command-line arguments
 
 Zexi validates option definitions.
 
-An option cannot conflict with an existing option's name or abbreviation.
+Within one command, an option cannot conflict with another option's name or abbreviation. Descendant commands have their own declarations and may redeclare an ancestor option.
 
 When registering multiple options, Zexi validates the supplied definitions before adding them.
 
-Do not assume that duplicate option names or abbreviations will be silently overwritten.
+Options are parsed incrementally as the runner resolves commands. Parsed option data accumulates along the command path and is available in descendant contexts. When a child redeclares an ancestor option with the same canonical `name`, the child's constructed entry replaces the ancestor's entry in the shared context. For an optional child option with no supplied value, its default can replace an earlier ancestor value; a missing required value still causes an error. An abbreviation match alone does not determine the context key; the canonical name does.
+
+Use the command context to read the current value by its canonical option name:
+
+```ts
+const verbose = ctx.options.get("verbose");
+```
+
+Declare an option on a child when it must be recognized after that child command. Each command's declarations govern the tokens parsed while that command is current.
+
+When both the explicit long name and its abbreviation are supplied for the same command, the long name takes precedence regardless of token order. If an identifier is repeated using the same spelling, its last parsed value is used.
+
+Long options accept separate or inline values, such as `--output dist` and `--output=dist`. Short options support abbreviations, grouped flags such as `-abc`, and attached values such as `-odist` or `-o=dist`. A declared boolean option can be negated using `--no-name`.
+
+The `--` breakpoint stops option and command interpretation. Every remaining token is positional input and is not parsed as an option or command.
 
 ---
 
@@ -929,9 +947,8 @@ const result = await app.run();
 
 The application runner is responsible for:
 
-* command resolution
-* command-path processing
-* option parsing
+* incremental command resolution and option parsing, using each current command's declarations
+* accumulation of parsed option values along the command path
 * command handlers
 * middleware execution
 * help handling
@@ -1744,7 +1761,8 @@ Application
     │       │
     │       ├── onRun() for application
     │       ├── onSeen() for encountered commands
-    │       ├── option resolution
+    │       ├── parse current command's options
+    │       ├── accumulate option values for descendant contexts
     │       └── middleware
     │
     ├── --help / -h interception when requested
@@ -1766,6 +1784,8 @@ This model is conceptual rather than an instruction to reproduce Zexi's internal
 The important public behavior is:
 
 * command resolution determines the executable command
+* option definitions are applied incrementally as the runner reaches each command
+* option values accumulate along the command path; a child redeclaration with the same canonical name replaces the ancestor entry
 * encountered commands can run `onSeen()` handlers
 * middleware can validate/preprocess/terminate
 * help can intercept execution
@@ -2233,3 +2253,7 @@ When working with Zexi, remember these core rules:
 35. Do not add dependencies for functionality already provided by Zexi.
 36. Use Zexi's public API rather than internal implementation modules.
 37. When an exact API detail is uncertain, inspect the installed TypeScript declarations instead of guessing.
+38. Options are parsed incrementally using the current command's definitions and accumulate in descendant contexts.
+39. A child redeclaration with the same canonical option name replaces the ancestor's accumulated entry, including when an optional child uses its default.
+40. Dynamic commands collect ordinary tokens as loose arguments while continuing to parse options until `--`; delegators leave command words for the delegated app.
+41. `--` makes all remaining tokens positional, and an explicit long option name takes precedence over its abbreviation regardless of input order.

@@ -965,7 +965,7 @@ const build = zexi.cli
 app.command(build);
 ```
 
-Dynamic commands are useful when a command should terminate the command hierarchy and execute an action directly.
+Dynamic commands are useful when a command should terminate the command hierarchy and execute an action directly. Ordinary tokens after a dynamic command are collected as loose arguments rather than treated as child command names. Zexi continues to recognize that command's declared options among those tokens until it encounters `--`; all remaining tokens are positional arguments.
 
 ### Delegator Commands
 
@@ -995,7 +995,7 @@ const packages = zexi.cli.createCommand(
 app.command(packages);
 ```
 
-The delegator command connects one application's static command tree to another application. This allows command trees to be defined and maintained independently while still being exposed through another CLI application.
+The delegator command connects one application's static command tree to another application. This allows command trees to be defined and maintained independently while still being exposed through another CLI application. Delegation continues with the remaining tokens and the invocation's accumulated options; command words are left for the delegated application's command tree to resolve.
 
 ### Command Configuration
 
@@ -1035,6 +1035,45 @@ const command = zexi.cli
 ```
 
 The command lifecycle consists of several stages. When a command is encountered during command resolution, its `onSeen()` handlers are executed. Middleware then runs before the command action or delegation. Middleware can terminate execution when validation, authorization, or other prerequisites fail. If execution continues and the command is the selected endpoint, its action is executed.
+
+### Incremental Options and Ancestor Reuse
+
+Zexi parses options as it walks the command path, using the current command's option declarations. Place an option after the command that declares it. When a child command is reached, its declarations are used for the following tokens.
+
+Option names and abbreviations cannot conflict within the same command, but separate commands can redeclare an ancestor's option. Parsed option data accumulates in the invocation context and is available to descendant commands. A child can redeclare an ancestor's option to accept that option after the child command and replace the ancestor's accumulated entry. The declarations must use the same canonical `name` for the child entry to replace the ancestor entry; sharing only an abbreviation does not replace it. The child's constructed value becomes current; for an optional option with no child value, this may be the child's default. A required child option that is missing still causes an error.
+
+```ts
+const docker = zexi.cli
+    .createCommand('docker')
+    .option({
+        name: 'verbose',
+        abbrev: 'v',
+        dataType: 'boolean',
+        defaultValue: false
+    });
+
+const compose = zexi.cli
+    .createCommand('compose')
+    .option({
+        name: 'verbose',
+        abbrev: 'v',
+        dataType: 'boolean',
+        defaultValue: false
+    })
+    .action(ctx => {
+        const verbose = ctx.options.get('verbose');
+        zexi.terminal.info(`Verbose: ${verbose}`);
+    });
+
+docker.command(compose);
+app.command(docker);
+```
+
+For `my-cli docker -v compose --no-verbose`, `compose` receives `false` for `verbose`: its declaration parses the child-level option and replaces the value accumulated for `docker`.
+
+Long options can use either a separate value or an inline value (`--output dist`, `--output=dist`). Short options support abbreviations, grouped flags (`-abc`), and attached values (`-o=dist`, `-odist`). Declared boolean options can be negated with `--no-name`. If both a long name and its abbreviation are supplied for the same command, the explicit long name takes precedence regardless of token order; repeated uses of the same spelling use the last parsed value.
+
+The `--` token ends option and command interpretation. Every following token is positional input and is not parsed as an option or command.
 
 ### Application Handlers
 
@@ -1105,8 +1144,8 @@ const result = await app.run();
 
 During execution, Zexi handles:
 
-1. Command resolution
-2. Option parsing
+1. Incremental command resolution and option parsing
+2. Accumulation of parsed options as each command is reached
 3. Application and command handlers
 4. Middleware execution
 5. Command actions

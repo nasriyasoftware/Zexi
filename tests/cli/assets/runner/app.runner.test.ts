@@ -1,4 +1,4 @@
-import zexi from "../../../../src";
+import zexi from "@/index";
 import CLICommand from "@/core/cli/kernal/assets/command/core/cli.command";
 import CLIOption from "@/core/cli/kernal/assets/option/option";
 import AppRunner from "@/core/cli/kernal/assets/runner/app.runner";
@@ -71,8 +71,10 @@ describe("AppRunner (modern CLICommand model)", () => {
         const runner = new AppRunner(root);
         await runner.run();
 
-        expect(warnSpy).toHaveBeenCalledWith(
-            expect.stringContaining('[WARNING] Unknown CLI parameters "unknown" in command "build"')
+        expect(warnSpy).toHaveBeenCalledTimes(1);
+        expect(warnSpy.mock.calls[0][0]).toContain("unknown");
+        expect(warnSpy.mock.calls[0][1]).toEqual(
+            { ansi: false },
         );
     });
 
@@ -99,6 +101,48 @@ describe("AppRunner (modern CLICommand model)", () => {
         );
 
         expect(runner.running).toBe(false);
+    });
+
+    it("sets a declared boolean option to false with --no-<name>", async () => {
+        makeArgv(["build", "--no-emit"]);
+
+        const root = new CLICommand("root", "static");
+        const build = new CLICommand("build", "static");
+        root.commands.add(build);
+
+        build.options.add(new CLIOption({
+            name: "emit",
+            dataType: "boolean",
+            defaultValue: true,
+        }));
+
+        let emit: unknown;
+        build.set.handler.onAction(async ctx => {
+            emit = ctx.options.get("emit");
+        });
+
+        await new AppRunner(root).run();
+
+        expect(emit).toBe(false);
+    });
+
+    it("rejects --no-<name> when the declared option is not boolean", async () => {
+        makeArgv(["build", "--no-output"]);
+
+        const root = new CLICommand("root", "static");
+        const build = new CLICommand("build", "static");
+        root.commands.add(build);
+
+        build.options.add(new CLIOption({
+            name: "output",
+            dataType: "string",
+        }));
+
+        const runner = new AppRunner(root);
+
+        await expect(runner.run()).rejects.toThrow(
+            'Option "output" is not boolean and cannot be negated',
+        );
     });
 
     it("delegates execution to another app and resolves its command", async () => {

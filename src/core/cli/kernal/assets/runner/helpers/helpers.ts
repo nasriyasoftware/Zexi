@@ -1,24 +1,33 @@
 
 import { normalizeName } from "../../../utils/utils";
-import type { CLIOptionToken } from "../types";
-import type { OptionAbbrev, OptionName } from "../../../types/types";
+import type { OptionID } from "../../../types/types";
+import type { CLIOptionToken, ConstructedOption, OptionsConstructionsResult } from "../types";
 
-export function constructOptions(optionsTokens: CLIOptionToken[]): Record<OptionName | OptionAbbrev, unknown> {
-    const options: Record<OptionName | OptionAbbrev, unknown> = {};
-    
+export function constructOptions(optionsTokens: CLIOptionToken[]): OptionsConstructionsResult {
+    const options: OptionsConstructionsResult = {};
+
     for (const option of optionsTokens) {
-        try {
-            const key = normalizeName<OptionName>(option.name);
-            options[key] = option.value;
-        } catch (error) {
-            if (error instanceof Error) {
-                error.message = `${error.message} | Input: ${option.raw}`;
-            }
-
-            throw error;
-        }
+        const constructedOption = constructOption(option);
+        options[constructedOption.id] = constructedOption;
     }
 
     return options;
 }
 
+function constructOption<T extends CLIOptionToken>(option: T): ConstructedOption<T> {
+    try {
+        const key = normalizeName<OptionID>(option.name);
+        return {
+            id: key,
+            value: option.value,
+            raw: option.raw,
+            negated: typeof option.negated === 'boolean' ? option.negated : false
+        }
+    } catch (error) {
+        if (error instanceof Error) {
+            error.message = `${error.message} | Input: ${option.raw}`;
+        }
+
+        throw error;
+    }
+}
