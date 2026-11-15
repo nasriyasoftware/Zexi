@@ -8,7 +8,6 @@ export type DataTypeMap = {
 };
 
 export type OptionDataType = keyof DataTypeMap;
-type MutableCLIOptionParams = Pick<CLIOptionParams<OptionDataType>, 'defaultValue' | 'dataType' | 'description' | 'required' | 'abbrev'>;
 export type CLIOptionParams<K extends OptionDataType> = {
     /**
      * The name of the option
@@ -52,11 +51,6 @@ export type CLIOptionParams<K extends OptionDataType> = {
      * @default undefined
      */
     defaultValue?: DataTypeMap[K];
-
-    immutable?: boolean | { value: boolean } | {
-        value: false;
-        allowedProps: MutableCLIOptionParams | Set<MutableCLIOptionParams> | Array<MutableCLIOptionParams>;
-    }
 };
 
 export type CLIOptionConfigType<K extends OptionDataType> = {
