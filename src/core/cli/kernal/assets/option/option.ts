@@ -142,7 +142,6 @@ export class CLIOption<K extends OptionDataType = 'string'> {
         return this.#_configs.dataType;
     }
 
-    /*************  ✨ Windsurf Command ⭐  *************/
     /**
      * Get whether the option is required or not.
      *
