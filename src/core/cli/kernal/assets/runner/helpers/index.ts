@@ -1,2 +1,2 @@
 export * from './helpers';
-export { parseTokens } from './tokens.parser';
+export { TokensParser } from './tokens.parser';

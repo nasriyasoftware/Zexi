@@ -55,10 +55,10 @@ export type AppCMDArgs = { positional: readonly string[]; loose: readonly string
 export type CommandContextOptions = Map<OptionName | OptionAbbrev, OptionData>;
 
 export type CommandContextData = {
-    path: string[];
+    path: readonly string[];
     options: CommandContextOptions;
     args: AppCMDArgs;
-    raw: string[];
+    raw: readonly string[];
 }
 
 export type AppGlobalContext = {
