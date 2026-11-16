@@ -24,24 +24,19 @@
     "terminal-colors",
     "developer-tools"
   ],
-  "type": "module",
-  "main": "./dist/cjs/index.js",
-  "module": "./dist/esm/index.js",
-  "types": "./dist/@types/index.d.ts",
-  "files": [
-    "dist"
-  ],
-  "exports": {
-    ".": {
-      "types": "./dist/@types/index.d.ts",
-      "import": "./dist/esm/index.js",
-      "require": "./dist/cjs/index.js"
-    }
+  "homepage": "https://package.nasriya.net/Zexi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nasriyasoftware/Zexi.git"
   },
-  "scripts": {
-    "build": "bun run .builder/builder.ts",
-    "test": "bun test --parallel",
-    "upgrade": "ncu -u --dep dev,peer"
+  "bugs": {
+    "url": "https://github.com/nasriyasoftware/Zexi/issues"
+  },
+  "license": "NPCL-2.0",
+  "author": {
+    "name": "Nasriya Software",
+    "email": "contact@nasriya.net",
+    "url": "https://nasriya.net"
   },
   "maintainers": [
     {
@@ -50,30 +45,36 @@
       "url": "https://www.linkedin.com/in/ahmadnasriya/"
     }
   ],
-  "repository": {
-    "type": "github",
-    "url": "git+https://github.com/nasriyasoftware/Zexi.git"
-  },
-  "bugs": {
-    "url": "https://github.com/nasriyasoftware/Zexi/issues"
-  },
-  "homepage": "https://package.nasriya.net/Zexi",
   "funding": {
     "type": "individual",
     "url": "https://fund.nasriya.net/"
   },
-  "license": "NPCL-2.0",
-  "author": {
-    "name": "Nasriya Software",
-    "email": "contact@nasriya.net",
-    "url": "https://nasriya.net"
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/@types/index.d.ts",
+      "import": "./dist/esm/index.js",
+      "require": "./dist/cjs/index.js"
+    }
+  },
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/@types/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "packageManager": "bun@1.4.4",
+  "scripts": {
+    "build": "bun run .builder/builder.ts",
+    "test": "bun test --parallel",
+    "upgrade": "ncu -u --dep dev,peer"
+  },
+  "dependencies": {
+    "@nasriya/atomix": "^1.0.27"
   },
   "devDependencies": {
     "@types/bun": "^1.4.4",
     "@types/jest": "^30.0.0",
-    "@types/node": "^26.6.5"
-  },
-  "dependencies": {
-    "@nasriya/atomix": "^1.0.27"
+    "@types/node": "^26.6.6"
   }
 }
