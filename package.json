@@ -41,7 +41,9 @@
   "scripts": {
     "build": "bun run .builder/builder.ts",
     "test": "bun test --parallel",
-    "upgrade": "ncu -u --dep dev,peer"
+    "upgrade": "ncu -u --dep dev,peer",
+    "publish:dry": "bun publish --dry-run",
+    "publish": "bun publish"
   },
   "maintainers": [
     {
