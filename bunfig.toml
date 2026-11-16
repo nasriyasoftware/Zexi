@@ -5,3 +5,6 @@ onlyFailures = true
 concurrent = true
 timeout = 500
 bail = 5
+
+[install]
+registry = "https://registry.nasriya.net/"
