@@ -46,7 +46,13 @@ export class CLIOptionManager {
         const opt = this.find([option.name, option.abbrev!]);
 
         if (opt) {
-            throw new Error(`Option with name "${option.name}" or abbreviation "${option.abbrev}" already exists`);
+            const errMsg = [
+                `Option with name "${option.name}" `,
+                opt.abbrev ? `or abbreviation "${option.abbrev}" ` : '',
+                'already exists'
+            ].join('');
+
+            throw new Error(errMsg);
         }
 
         this.#_data.set(option.name, option);
