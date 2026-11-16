@@ -1,4 +1,4 @@
-import terminalIO from "..";
+import terminalIO from "../index";
 import screenManager from "../shared/screen";
 import terminalStreams from "../shared/streams";
 import processStdInterception from "./interception/interception.controller";
