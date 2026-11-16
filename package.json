@@ -1,6 +1,6 @@
 {
   "name": "@nasriya/zexi",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "A TypeScript toolkit for building interactive CLI applications with terminal interfaces, styling, and structured logging.",
   "keywords": [
     "zexi",
@@ -63,7 +63,11 @@
     "url": "https://fund.nasriya.net/"
   },
   "license": "NPCL-2.0",
-  "author": "Nasriya Software",
+  "author": {
+    "name": "Nasriya Software",
+    "email": "contact@nasriya.net",
+    "url": "https://nasriya.net"
+  },
   "devDependencies": {
     "@types/bun": "^1.4.4",
     "@types/jest": "^30.0.0",
