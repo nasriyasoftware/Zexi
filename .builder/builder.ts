@@ -3,10 +3,11 @@ import os from "os";
 import fs from "fs";
 import path from "path";
 
-import { execFile } from 'node:child_process';
+import { execFile, exec } from 'node:child_process';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
+const execAsync = promisify(exec);
 const temp = path.join(os.tmpdir(), 'Nasriya', 'Zexi', 'build');
 
 type BuildFiles = {
@@ -181,11 +182,11 @@ class Builder {
         },
 
         compileFile: async (configFile: string) => {
-            await execFileAsync(
-                'tsc',
-                ['--project', configFile],
-                { cwd: buildConfigs.root }
-            );
+            if (process.platform === 'win32') {
+                await execAsync(`tsc.cmd --project ${configFile}`, { cwd: buildConfigs.root });
+            } else {
+                await execFileAsync('tsc', ['--project', configFile], { cwd: buildConfigs.root });
+            }
         },
 
         compileFiles: async (files: BuildFiles) => {
