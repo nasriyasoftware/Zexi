@@ -569,7 +569,8 @@ export class ZexiTerminal {
      *   the screen engine's managed entries
      * - a `clear` event is emitted after the screen has been cleared
      *
-     * The clear task is executed with priority `3`.
+     * The clear task uses the same priority as logging tasks, so screen
+     * operations preserve the order in which the API calls are made.
      *
      * ---------------------------------------------------------------------
      * 🔷 EVENT
@@ -600,7 +601,7 @@ export class ZexiTerminal {
         this.#_helpers.ensureScreenInitialized();
 
         ZexiTerminal.#_ct.queue.addTask({
-            priority: 3,
+            priority: 1,
             type: 'clear',
             action: async () => {
                 ZexiTerminal.#_ct.screenEngine.clear();

@@ -158,20 +158,17 @@ class TerminalViewport {
     get buffer() { return this.#_buffer; }
 
     /**
-     * Restores the initial logical-to-terminal mapping and invalidates cached rows.
+     * Restores the top-of-screen mapping and invalidates cached rows.
      *
-     * This is used after terminal output has been cleared. It restores the
-     * initial cursor row, resets the logical origin to line one, and marks all
+     * Used after the terminal screen is cleared, it starts the viewport at
+     * screen row one, resets logical numbering to line one, and marks all
      * buffer rows untracked so the next render writes current content again.
      *
      * @internal
      * @since 1.0.0
      */
     reset() {
-        this.#_rowStart = Math.max(
-            1,
-            Math.min(terminalIO.height, terminalIO.initialCursor.row)
-        );
+        this.#_rowStart = 1;
         this.#_lineStart = 1;
         this.#_buffer.reset();
     }
