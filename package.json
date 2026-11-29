@@ -1,6 +1,6 @@
 {
   "name": "@nasriya/zexi",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "A TypeScript toolkit for building interactive CLI applications with terminal interfaces, styling, and structured logging.",
   "keywords": [
     "zexi",
