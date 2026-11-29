@@ -1,3 +1,5 @@
+import zexi from "@/zexi";
+import terminalStreams from "@/core/terminal/io/shared/streams/streams";
 import ct from "./controller";
 import StdInputMock from "./std.input";
 import StdOutputMock from "./std.output";
@@ -406,18 +408,28 @@ class StdMocks {
         return mocked as MockType<T>;
     }
 
-    static printCalls(filter?: (call: MockedCall<StdOutput | StdInput>) => boolean) {
-        const calls = JSON.stringify(ct.getCalls(filter), null, 2);
+    static async printCalls(filter?: (call: MockedCall<StdOutput | StdInput>) => boolean) {
+        await zexi.terminal.drain();
+        const calls = ct.getCalls(filter);
+        const callsStr = JSON.stringify(calls, null, 2);
 
         const parts = [
             `Total calls: ${calls.length}`,
             '-'.repeat(20),
-            calls,
+            callsStr,
             ''
         ];
 
         const content = parts.join('\n');
-        process.stdout.write(content);
+
+        const { writer, thisCTX } = terminalStreams.getWritingCTX({
+            isError: false,
+            fromProcess: true
+        });
+
+        writer.write!.call(thisCTX, content);
+
+        await zexi.terminal.drain();
     }
 
     static get controller() {

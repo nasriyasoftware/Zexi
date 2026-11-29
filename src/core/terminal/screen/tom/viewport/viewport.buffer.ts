@@ -69,20 +69,27 @@ class ViewportBuffer {
      *
      * The requested text is recorded in the cache first. Terminal I/O then
      * moves to column zero of the requested row, clears through the end of
-     * that line, and writes the complete replacement text. An identical cached
-     * value is a no-op and produces no cursor movement or write. Terminal I/O
-     * errors propagate to the caller; because the cache is updated first, a
-     * failed operation may require reset or resize to invalidate the cache.
+     * that line, and writes the complete replacement text. The `isError` flag
+     * determines whether the text is written to `stderr` instead of `stdout`.
+     * An identical cached value is a no-op and produces no cursor movement or
+     * write. Terminal I/O errors propagate to the caller; because the cache is
+     * updated first, a failed operation may require reset or resize to invalidate
+     * the cache.
      *
-     * @param row - Zero-based terminal row to update. The caller is responsible
-     * for passing a row within the current terminal height.
-     * @param text - Complete replacement text for that row; this is not a
-     * partial append.
+     * @param config - Row update configuration.
+     * @param config.row - Zero-based terminal row to update. The caller is
+     * responsible for passing a row within the current terminal height.
+     * @param config.text - Complete replacement text for that row; this is not
+     * a partial append.
+     * @param config.isError - Whether to write the text to `stderr` instead of
+     * `stdout`.
      *
      * @internal
      * @since 1.0.0
      */
-    updateRow(row: number, text: string) {
+    updateRow(config: { row: number, text: string, isError?: boolean }) {
+        const { row, text, isError } = config;
+
         const oldValue = this.#_buffer[row];
         if (oldValue === text) { return; }
 
@@ -90,7 +97,7 @@ class ViewportBuffer {
 
         terminalIO.output.cursorTo(0, row);
         terminalIO.output.clearLine(-1);
-        terminalIO.output.write(text);
+        terminalIO.output.write(text, { isError });
     }
 
     /**
@@ -158,7 +165,7 @@ class ViewportBuffer {
      */
     clearIfTracked(row: number) {
         if (this.#_buffer[row] === undefined) { return; }
-        this.updateRow(row, '');
+        this.updateRow({ row, text: '' });
     }
 }
 

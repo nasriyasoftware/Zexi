@@ -1,4 +1,4 @@
-import consoleStyler from "@/core/terminal/styling/styler";
+import zexi from "@/zexi";
 import StdInputMock from "./std.input";
 import StdOutputMock from "./std.output";
 import type { ExpectPublicOptions, InputCMDs, MockedCall, OutputCMDs, StdInput, StdOutput } from "./types";
@@ -84,7 +84,7 @@ class StdController {
 
         const matched = calls.some(call => {
             return call.args.some(arg => {
-                const value = ignoreANSI ? consoleStyler.strip(arg) : arg;
+                const value = ignoreANSI ? zexi.styler.strip(arg) : arg;
 
                 if (value === output) {
                     return true;

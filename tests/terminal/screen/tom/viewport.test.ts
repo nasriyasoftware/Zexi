@@ -38,7 +38,7 @@ describe("TerminalViewport row mapping", () => {
 
     afterEach(restoreTerminal);
 
-    it("scrolls as new entries exceed the viewport and keeps updates on their rows", () => {
+    it("scrolls as new entries exceed the viewport and keeps updates on their rows", async () => {
         const entries = new EntriesManager();
         const viewport = new TerminalViewport(entries);
 

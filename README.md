@@ -225,6 +225,8 @@ The supplied value is rendered into Zexi's canonical representation before the l
 
 The log operation produces a structured event containing the original value, serialized representation, and printable representation.
 
+When printed, `error()` and `fatal()` output is routed to stderr. The other built-in levels are routed to stdout.
+
 You can also disable **ANSI** escape sequence processing for terminal output:
 
 ```ts
@@ -770,7 +772,7 @@ const app = zexi.cli.createApp(
 );
 ```
 
-`createApp()` returns a `ZexiApp` instance. `ZexiApp` extends `ZexiStaticCommand`, so the application itself behaves as the root static command of the CLI command tree.
+`createApp()` returns a `ZexiApp` instance. A `ZexiApp` is the root application object and provides application-level command configuration and execution methods.
 
 The application is responsible for:
 
@@ -808,70 +810,29 @@ The root action is executed when the application itself is the selected command.
 
 ### Registering Commands
 
-Because `ZexiApp` extends `ZexiStaticCommand`, commands can be registered directly on the application using `.command()`.
-
-Commands can be created through `zexi.cli.createCommand()`:
+Create commands with `zexi.cli.createCommand()` and attach them one at a time with `.command()`:
 
 ```ts
-const app = zexi.cli.createApp(
-    'my-cli',
-    'My awesome CLI tool'
-);
+const app = zexi.cli.createApp('my-cli');
 
 const build = zexi.cli
     .createCommand('build')
     .description('Build the project')
-    .action(() => {
-        zexi.terminal.info('Building project...');
-    });
-
-app.command(build);
-```
-
-The fluent API also makes it possible to construct and register a command in one expression:
-
-```ts
-app.command(
-    zexi.cli
-        .createCommand('build')
-        .description('Build the project')
-        .action(() => {
-            zexi.terminal.info('Building project...');
-        })
-);
-```
-
-Multiple commands can be registered as well:
-
-```ts
-const build = zexi.cli
-    .createCommand('build')
-    .description('Build the project')
-    .action(() => {
-        zexi.terminal.info('Building...');
-    });
+    .action(() => zexi.terminal.info('Building...'));
 
 const serve = zexi.cli
     .createCommand('serve')
     .description('Start the development server')
-    .action(() => {
-        zexi.terminal.info('Starting server...');
-    });
+    .action(() => zexi.terminal.info('Starting server...'));
 
-app.command([build, serve]);
+app.command(build).command(serve);
 ```
+
+Configure each command before attachment, because attaching it finalizes that command. `.command()` accepts one command per call; chain repeated calls to register siblings. A `ZexiApp` is the root application object and supports the same command configuration methods as a static command.
 
 ### Static Commands
 
-Commands created by default are static commands:
-
-```ts
-const build = zexi.cli.createCommand('build');
-```
-
-A static command can contain nested commands, making it suitable for building hierarchical CLI interfaces.
-
-For example:
+Commands are static by default. A static command can contain subcommands and proxies, so use it for a known command hierarchy:
 
 ```ts
 const packages = zexi.cli
@@ -881,70 +842,25 @@ const packages = zexi.cli
 const install = zexi.cli
     .createCommand('install')
     .description('Install packages')
-    .action(() => {
-        zexi.terminal.info('Installing packages...');
-    });
+    .action(() => zexi.terminal.info('Installing packages...'));
 
-packages.command(install);
+const remove = zexi.cli
+    .createCommand('remove')
+    .description('Remove packages');
+
+packages.command(install).command(remove);
 app.command(packages);
 ```
 
-This produces a command hierarchy equivalent to:
-
-```text
-my-cli
-└── packages
-    └── install
-```
-
-Static commands can also define descriptions, aliases, options, `onSeen()` handlers, middleware, and an action.
-
-For example:
-
-```ts
-const build = zexi.cli
-    .createCommand('build')
-    .description('Build the project')
-    .aliases(['b'])
-    .option({
-        name: 'production',
-        abbrev: 'p',
-        dataType: 'boolean',
-        defaultValue: false
-    })
-    .action(ctx => {
-        const production = ctx.options.get('production');
-
-        zexi.terminal.info(
-            production
-                ? 'Building for production...'
-                : 'Building...'
-        );
-    });
-
-app.command(build);
-```
-
-Static commands are useful when the command structure is known when the application is configured.
+Static and dynamic commands support descriptions, aliases, options, `onSeen()` handlers, middleware, and an action. A dynamic command cannot have static subcommands.
 
 ### Dynamic Commands
 
-Zexi also supports dynamic commands. A dynamic command is created by explicitly passing `"dynamic"` as the command mode:
-
-```ts
-const build = zexi.cli.createCommand(
-    'build',
-    'dynamic'
-);
-```
-
-Unlike static commands, dynamic commands **cannot contain subcommands**. Instead, they represent executable command endpoints that handle their own arguments and options.
-
-For example:
+Pass `{ isDynamic: true }` as the second argument to create a dynamic command:
 
 ```ts
 const build = zexi.cli
-    .createCommand('build', 'dynamic')
+    .createCommand('build', { isDynamic: true })
     .description('Build the project')
     .option({
         name: 'production',
@@ -954,55 +870,56 @@ const build = zexi.cli
     })
     .action(ctx => {
         const production = ctx.options.get('production');
-
         zexi.terminal.info(
-            production
-                ? 'Building for production...'
-                : 'Building...'
+            production ? 'Building for production...' : 'Building...'
         );
     });
 
 app.command(build);
 ```
 
-Dynamic commands are useful when a command should terminate the command hierarchy and execute an action directly. Ordinary tokens after a dynamic command are collected as loose arguments rather than treated as child command names. Zexi continues to recognize that command's declared options among those tokens until it encounters `--`; all remaining tokens are positional arguments.
+A dynamic command is an executable endpoint. It collects ordinary remaining tokens as loose arguments rather than resolving them as child command names. It continues to recognize its declared options until `--`; tokens after `--` are positional input. The mode is selected through the options object, not a string mode or target-app argument.
 
-### Delegator Commands
+### Application Proxies
 
-Zexi also supports delegator commands. A delegator command is created using the dynamic command mode together with another `ZexiApp` instance:
+Use `zexi.cli.createProxy(app, type?)` to incorporate another application into a static command. The type defaults to `'delegator'`. Attach the returned proxy with `.proxy()`:
 
 ```ts
-const delegatedApp = zexi.cli.createApp(
+const packageApp = zexi.cli.createApp(
     'packages',
     'Package management commands'
 );
 
-const install = zexi.cli
-    .createCommand('install')
-    .description('Install packages')
-    .action(() => {
-        zexi.terminal.info('Installing packages...');
-    });
-
-delegatedApp.command(install);
-
-const packages = zexi.cli.createCommand(
-    'packages',
-    'dynamic',
-    delegatedApp
+packageApp.command(
+    zexi.cli.createCommand('install')
+        .description('Install packages')
+        .action(() => zexi.terminal.info('Installing packages...'))
 );
 
-app.command(packages);
+app.proxy(zexi.cli.createProxy(packageApp));
 ```
 
-The delegator command connects one application's static command tree to another application. This allows command trees to be defined and maintained independently while still being exposed through another CLI application. Delegation continues with the remaining tokens and the invocation's accumulated options; command words are left for the delegated application's command tree to resolve.
+A **delegator** exposes the target application's root name, then resolves the remaining path against the target application's command tree. The target application's `onRun()` handler runs when its delegated root is encountered.
+
+A **dispatcher** lifts the target application's top-level commands into the receiving command's children. It omits the target root name, and the target application's `onRun()` handler does not run.
+
+```ts
+const integrations = zexi.cli.createCommand('integrations');
+const toolsApp = zexi.cli.createApp('tools');
+toolsApp.command(zexi.cli.createCommand('lint'));
+
+integrations.proxy(zexi.cli.createProxy(toolsApp, 'dispatcher'));
+app.command(integrations);
+```
+
+A proxy is not a command. Create it with `createProxy()` and attach it with `.proxy()`; do not pass an application to `.command()`.
 
 ### Command Configuration
 
-Both static and dynamic commands support the common fluent configuration API:
+Commands use a fluent configuration API:
 
 ```ts
-const command = zexi.cli
+const deploy = zexi.cli
     .createCommand('deploy')
     .description('Deploy the application')
     .aliases(['d'])
@@ -1012,9 +929,7 @@ const command = zexi.cli
         dataType: 'string'
     })
     .onSeen(ctx => {
-        zexi.terminal.debug(
-            `Executing ${ctx.command.name}`
-        );
+        zexi.terminal.debug('Executing ' + ctx.command.name);
     })
     .use((ctx, terminate) => {
         if (!ctx.options.get('environment')) {
@@ -1027,14 +942,13 @@ const command = zexi.cli
     })
     .action(ctx => {
         const environment = ctx.options.get('environment');
-
-        zexi.terminal.info(
-            `Deploying to ${environment}...`
-        );
+        zexi.terminal.info('Deploying to ' + environment + '...');
     });
+
+app.command(deploy);
 ```
 
-The command lifecycle consists of several stages. When a command is encountered during command resolution, its `onSeen()` handlers are executed. Middleware then runs before the command action or delegation. Middleware can terminate execution when validation, authorization, or other prerequisites fail. If execution continues and the command is the selected endpoint, its action is executed.
+When a command is encountered, its `onSeen()` handlers run during resolution. Middleware runs before its action and can terminate execution. Only the selected executable command's action runs.
 
 ### Incremental Options and Ancestor Reuse
 
@@ -1190,7 +1104,7 @@ const packages = zexi.cli
     .description('Manage packages');
 
 const install = zexi.cli
-    .createCommand('install', 'dynamic')
+    .createCommand('install', { isDynamic: true })
     .description('Install packages')
     .option({
         name: 'production',

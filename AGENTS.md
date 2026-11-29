@@ -1,4 +1,4 @@
-﻿# Zexi AI Agent Guide
+# Zexi AI Agent Guide
 
 ## Purpose
 
@@ -95,9 +95,7 @@ createApp(
 
 The returned object is a `ZexiApp`.
 
-`ZexiApp` extends `ZexiStaticCommand`.
-
-Therefore, the application is itself the root static command of the CLI command tree.
+The application object is the root of the CLI command tree and provides static-command configuration and application execution behavior.
 
 A Zexi application can:
 
@@ -133,147 +131,36 @@ An application does not have to define a root action if its purpose is primarily
 
 ## Application Construction
 
-`ZexiApp` can also be constructed directly, although application code should generally prefer the public factory:
+Create applications through the public factory:
 
 ```ts
-const app = new ZexiApp({
-    name: "my-cli",
-    description: "My command line application"
-});
+const app = zexi.cli.createApp(
+    "my-cli",
+    "My command line application"
+);
 ```
 
-The application name is normalized before being assigned to the root command.
+`createApp(name, description?)` returns a `ZexiApp` that serves as the root of the command hierarchy. Configure the application through its public methods; application code should not import or construct internal command implementation classes.
 
-If the constructor is used directly, the configuration object has the following shape:
-
-```ts
-{
-    name: string;
-    description?: string;
-}
-```
-
-The application name is required.
-
-The application description is optional.
-
-If no description is supplied, Zexi uses its default application description:
-
-```text
-A command line tool built with Zexi
-```
-
-The application name must be a valid string and must remain valid after normalization.
-
----
+The application can define root options, commands, proxies, middleware, handlers, and an optional root action. Use `onRun()` for application-level behavior that should run whenever the root application is encountered, including invocations that select nested commands.
 
 # Creating Commands
 
-Use:
-
-```ts
-zexi.cli.createCommand(...)
-```
-
-to create commands.
-
-The factory supports static commands, dynamic commands, and dynamic delegator commands.
-
-The overloads are:
-
-```ts
-zexi.cli.createCommand(
-    name: string
-): ZexiStaticCommand;
-
-zexi.cli.createCommand(
-    name: string,
-    mode: "static"
-): ZexiStaticCommand;
-
-zexi.cli.createCommand(
-    name: string,
-    mode: "dynamic"
-): ZexiDynamicCommand;
-
-zexi.cli.createCommand(
-    name: string,
-    mode: "dynamic",
-    delegatedTo: ZexiApp
-): ZexiDelegatorCommand;
-```
-
-By default, commands are static.
-
-Therefore:
+Use `zexi.cli.createCommand()` to create commands. There is one public command factory; command mode is selected through an options object.
 
 ```ts
 const build = zexi.cli.createCommand("build");
+
+const execute = zexi.cli.createCommand("execute", {
+    isDynamic: true
+});
 ```
 
-creates a `ZexiStaticCommand`.
+Commands are static by default. To create a dynamic command, pass `{ isDynamic: true }`. Do not pass a mode string as the second argument or a target application to `createCommand()`.
 
-Explicitly specifying `"static"` produces the same kind of command:
+## Static Commands
 
-```ts
-const build = zexi.cli.createCommand(
-    "build",
-    "static"
-);
-```
-
-A dynamic command is created with:
-
-```ts
-const build = zexi.cli.createCommand(
-    "build",
-    "dynamic"
-);
-```
-
----
-
-# Static Commands
-
-A `ZexiStaticCommand` represents a statically defined command in the CLI command tree.
-
-Static commands can contain:
-
-* descriptions
-* aliases
-* options
-* `onSeen()` handlers
-* middleware
-* actions
-* nested subcommands
-
-Static commands are appropriate when the command hierarchy is known during application configuration.
-
-For example:
-
-```ts
-const build = zexi.cli
-    .createCommand("build")
-    .description("Build the project")
-    .aliases(["b"])
-    .action(() => {
-        zexi.terminal.info("Building...");
-    });
-```
-
-The command can then be registered with the application:
-
-```ts
-app.command(build);
-```
-
----
-
-## Static Command Hierarchy
-
-Static commands may contain nested commands.
-
-For example:
+A static command can contain subcommands and application proxies. Use it when the command hierarchy is known during configuration.
 
 ```ts
 const packages = zexi.cli
@@ -288,137 +175,23 @@ const remove = zexi.cli
     .createCommand("remove")
     .description("Remove packages");
 
-packages.command([
-    install,
-    remove
-]);
+packages
+    .command(install)
+    .command(remove);
 
 app.command(packages);
 ```
 
-This produces a hierarchy conceptually equivalent to:
+Each call to `.command()` attaches one command. Configure a child before attaching it, because attachment finalizes it. A dynamic command cannot own subcommands. Do not pass an array to `.command()`.
 
-```text
-my-cli
-└── packages
-    ├── install
-    └── remove
-```
+## Dynamic Commands
 
-The hierarchy is resolved by Zexi during application execution.
-
-Do not manually implement nested command resolution when static Zexi commands can express the hierarchy.
-
----
-
-## Adding Subcommands
-
-Use:
-
-```ts
-command.command(...)
-```
-
-to add one or more subcommands to a static command.
-
-The method accepts either one command or an array:
-
-```ts
-command.command(child);
-```
-
-or:
-
-```ts
-command.command([
-    childOne,
-    childTwo
-]);
-```
-
-The method returns the current command instance, so it can be chained.
-
-For example:
-
-```ts
-app
-    .command(build)
-    .command(clean);
-```
-
-Only static commands support child commands.
-
-A dynamic command cannot contain subcommands.
-
----
-
-## Command Names
-
-Every command has a normalized canonical name.
-
-The name is available through:
-
-```ts
-command.name
-```
-
-For example:
-
-```ts
-const build = zexi.cli.createCommand("build");
-
-console.log(build.name);
-```
-
-The command name identifies the command in its parent command.
-
-Command names are validated and normalized by Zexi.
-
-Do not manually normalize command names unless the application has an additional requirement beyond Zexi's command naming rules.
-
----
-
-# Dynamic Commands
-
-A `ZexiDynamicCommand` represents a dynamically executable command.
-
-Create one with:
-
-```ts
-const command = zexi.cli.createCommand(
-    "build",
-    "dynamic"
-);
-```
-
-Dynamic commands support:
-
-* descriptions
-* aliases
-* options
-* `onSeen()` handlers
-* middleware
-* an action
-
-Dynamic commands do **not** support child commands.
-
-This distinction is important.
-
-A static command represents a node that can participate in a command tree.
-
-A dynamic command represents an executable command whose remaining CLI input belongs to that command rather than being resolved through statically registered child commands.
-
-After a non-delegating dynamic command is reached, ordinary tokens are collected as loose arguments rather than command words. The parser continues to recognize that command's declared options among those tokens until `--`. Tokens after `--` are positional arguments. In the command context, `args.loose` contains the ordinary dynamic tokens, `args.positional` contains the post-break tokens, and `args.all` contains both in that order.
-
----
-
-## Dynamic Command Example
+A dynamic command is an executable endpoint that handles the remaining input instead of resolving static child commands. It can declare options; ordinary remaining tokens are collected as loose arguments, while the command's declared options continue to be recognized until the `--` breakpoint. Tokens after `--` are positional input.
 
 ```ts
 const build = zexi.cli
-    .createCommand("build", "dynamic")
+    .createCommand("build", { isDynamic: true })
     .description("Build the project")
-    .aliases(["b"])
     .option({
         name: "production",
         abbrev: "p",
@@ -426,54 +199,39 @@ const build = zexi.cli
         defaultValue: false
     })
     .action(ctx => {
-        const production =
-            ctx.options.get("production");
-
-        zexi.terminal.info(
-            production
-                ? "Building for production..."
-                : "Building..."
-        );
+        const production = ctx.options.get("production");
+        zexi.terminal.info(production ? "Building for production..." : "Building...");
     });
 
 app.command(build);
 ```
 
-Do not attempt to call `.command()` on a dynamic command.
+## Application Proxies
 
-If a command needs children, create it as a static command.
+Use `createProxy(app, type?)` to incorporate another `ZexiApp`. Attach the returned proxy to a static command with `.proxy(proxy)`. The type defaults to `"delegator"`.
 
----
-
-# Delegator Commands
-
-Zexi also supports delegator commands.
-
-A delegator command is created using the dynamic overload with a target `ZexiApp`:
+A delegator exposes the target application's root name as a command in the receiving hierarchy, then resolves the remaining command path against that application's command tree. The target application's `onRun()` handler runs when its delegated root is encountered.
 
 ```ts
-const admin = zexi.cli.createCommand(
-    "admin",
-    "dynamic",
-    anotherApp
-);
+const packagesApp = zexi.cli.createApp("packages");
+packagesApp.command(zexi.cli.createCommand("install"));
+
+const packagesProxy = zexi.cli.createProxy(packagesApp);
+app.proxy(packagesProxy);
 ```
 
-The third argument identifies the application whose static command tree should handle the delegated command.
+A dispatcher exposes the target application's top-level commands directly as children of the receiving command. It omits the target application's root name, and does not run that target application's `onRun()` handler.
 
-The result is a `ZexiDelegatorCommand`.
+```ts
+const integrations = zexi.cli.createCommand("integrations");
+const toolsApp = zexi.cli.createApp("tools");
+toolsApp.command(zexi.cli.createCommand("lint"));
 
-A delegator command is therefore different from a normal dynamic command.
+integrations.proxy(zexi.cli.createProxy(toolsApp, "dispatcher"));
+app.command(integrations);
+```
 
-It delegates command execution to another application rather than defining its own executable action.
-
-Unlike a non-delegating dynamic command, a delegator does not collect remaining ordinary tokens as loose arguments. The delegated application's command tree resolves them using the same token stream; options and command words accumulated before delegation remain part of the shared invocation context.
-
-Do not treat a delegator command as an ordinary dynamic command.
-
-In particular, do not attach an action to a delegator command.
-
----
+A proxy is not a command: create it with `createProxy()` and attach it with `.proxy()`. Do not pass a `ZexiApp` to `.command()`, and do not use the removed `createCommand(name, "dynamic", app)` form.
 
 # Command Descriptions
 
@@ -1195,6 +953,8 @@ synchronous and return `void`. They process the log event synchronously and
 schedule terminal output through Zexi's terminal queue when printing is
 enabled. Do not use `await` with these methods.
 
+When output is enabled and the configured log level allows it, `error()` and `fatal()` write through stderr. The other built-in logging levels write through stdout.
+
 The `ansi` option controls ANSI sequences in the log event's
 `value.printable` representation and the corresponding rendered log value. It
 does not disable ANSI processing globally; it leaves the event's `original`
@@ -1576,10 +1336,7 @@ const clean = zexi.cli
         };
     });
 
-project.command([
-    build,
-    clean
-]);
+project.command(build).command(clean);
 
 app.command(project);
 
@@ -2187,10 +1944,7 @@ const clean = zexi.cli
         };
     });
 
-project.command([
-    build,
-    clean
-]);
+project.command(build).command(clean);
 
 app.command(project);
 
@@ -2218,13 +1972,13 @@ When working with Zexi, remember these core rules:
 
 1. Use `zexi.cli.createApp()` to create CLI applications.
 2. `createApp()` returns a `ZexiApp`.
-3. `ZexiApp` extends `ZexiStaticCommand`.
+3. The application serves as the root static command in the CLI hierarchy.
 4. Use `zexi.cli.createCommand()` to create commands.
 5. Commands are static by default.
 6. Static commands can contain subcommands.
 7. Dynamic commands cannot contain subcommands.
 8. Dynamic commands are executable commands that handle their remaining CLI input directly.
-9. A dynamic command can become a delegator when given a target `ZexiApp`.
+9. Integrate another application through a proxy created by `zexi.cli.createProxy()` and attached with `.proxy()`.
 10. Use `.description()` for descriptions.
 11. Use `.aliases()` for alternative command names.
 12. Use `.option()` for command-line options.

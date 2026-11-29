@@ -58,13 +58,13 @@ class TerminalStreams {
      * @returns The captured writer snapshot and its configured stream receiver.
      * @since 1.0.0
      */
-    getWritingCTX(isError: boolean) {
-        const { STREAMS, METHOD_REFERENCES } = this.#_CURRENT;
+    getWritingCTX(options: { isError: boolean; fromProcess?: boolean }) {
+        const { STREAMS, METHOD_REFERENCES } = options.fromProcess ? this.#_PROCESS : this.#_CURRENT;
 
         return Object.freeze({
-            writer: METHOD_REFERENCES[isError ? 'stderr' : 'stdout'],
-            thisCTX: STREAMS[isError ? 'stderr' : 'stdout']
-        })
+            writer: METHOD_REFERENCES[options.isError ? 'stderr' : 'stdout'],
+            thisCTX: STREAMS[options.isError ? 'stderr' : 'stdout']
+        });
     }
 
     /**

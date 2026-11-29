@@ -1,54 +1,160 @@
-/**
- * Incremental, command-aware parser for a shared argv token stream.
- *
- * This parser handles option tokens for one command at a time; it does not
- * resolve command names or construct typed option data. The caller supplies
- * the current command to {@link parseFor}, allowing option lookup to use that
- * command's declarations while command traversal is still in progress.
- *
- * While traversing static commands, parsing stops at the first ordinary token
- * and retains it as {@link nextWord} for command resolution. After entering a
- * non-delegating dynamic command, ordinary tokens are collected as dynamic
- * arguments instead, while option parsing continues until `--`. A dynamic
- * delegator leaves command words available for its delegated application.
- *
- * Long options use their declared names when a definition is found. Short
- * options retain the supplied abbreviation so the runner can distinguish
- * explicit names from abbreviations when resolving repeated inputs. Explicit
- * non-boolean values remain raw strings here; boolean flags produce boolean
- * values. The runner later applies the declared data type and builds typed
- * option data. Unknown options are returned rather than rejected so the runner
- * can report them in the context of the selected command.
- *
- * @module runner/helpers/tokens.parser
- * @since 1.0.0
- */
 import TokensPointer from "../context/tokens.pointer";
-import CLICommand from "../../command/core/cli.command";
+import CLICommand from "../../commands/core/assets/cli.command";
+import CLIRuntimeError from "../../../utils/runtime.error";
 import { normalizeName } from "../../../utils/utils";
 import type { OptionID } from "../../../types/types";
-import type { CommandMode } from "../../command/types";
+import type { CommandMode } from "../../commands/core/types";
 import type { TokensParsingResult } from "../types";
 
 /**
- * Parses option and post-break tokens for the current command target.
+ * Incremental, Command-Aware Token Parser
+ * ---------------------------------------
  *
- * The parser and runner share one {@link TokensPointer}. Every option token
- * consumed here advances that pointer. When an ordinary word is reached, the
- * parser consumes it once and exposes it through {@link nextWord}. When the
- * runner matches that word, parsing for the matched command clears the pending
- * state without advancing the pointer again. For a dynamic target, ordinary
- * tokens are returned in `args.dynamic` instead of becoming pending words.
+ * Parses option and post-break tokens for one command at a time over a shared
+ * argv cursor, without resolving command names or constructing typed option
+ * data. The caller (the runner) supplies the current command to
+ * {@link TokensParser.parseFor}, so option lookup uses that command's
+ * declarations while command traversal is still in progress.
+ *
+ * ---------------------------------------------------------------------
+ * 🔷 ROLE
+ * ---------------------------------------------------------------------
+ *
+ * The parser is the single consumer of the shared {@link TokensPointer}
+ * during option parsing. It advances the pointer as it consumes option
+ * tokens, option values, command words, and post-break arguments. The runner
+ * reads the parser's {@link TokensParser.nextWord} to decide the next descent
+ * step and calls {@link TokensParser.parseFor} again against the matched
+ * command to continue.
+ *
+ * The parser does NOT:
+ *
+ * - resolve command words against a command tree (the runner does that)
+ * - coerce values to declared data types (the runner's option-construction
+ *   phase does that)
+ * - reject unknown options (it returns them so the runner can report them in
+ *   the context of the selected command)
+ *
+ * ---------------------------------------------------------------------
+ * 🔷 SHARED CURSOR MODEL
+ * ---------------------------------------------------------------------
+ *
+ * The parser and the runner share one {@link TokensPointer}. Every option
+ * token consumed here advances that pointer. When an ordinary word is
+ * reached, the parser consumes it once and exposes it through
+ * {@link TokensParser.nextWord}. When the runner matches that word,
+ * parsing for the matched command clears the pending state without advancing
+ * the pointer again.
+ *
+ * ---------------------------------------------------------------------
+ * 🔷 PARSING MODEL
+ * ---------------------------------------------------------------------
+ *
+ * Ordinary-token handling is decided per-call from the current command's
+ * mode:
+ *
+ * - Static command → the first ordinary token is consumed and exposed as
+ *   {@link TokensParser.nextWord}, then parsing pauses so the runner can
+ *   resolve a child command.
+ *
+ * - Dynamic command → ordinary tokens are collected into `args.dynamic`
+ *   instead, while option parsing continues until `--`.
+ *
+ * Tokens after `--` are always positional and are returned in
+ * `args.afterBreak`; no later token can be interpreted as an option or
+ * command word.
+ *
+ * ---------------------------------------------------------------------
+ * 🔷 TOKEN CLASSIFICATION
+ * ---------------------------------------------------------------------
+ *
+ * - `--` → breakpoint; drain the rest of argv as positional input.
+ * - `--name`, `--name=value`, `--no-name` → long option (see
+ *   {@link #_helpers.parsers.startsWithDoubleDash}).
+ * - `-x`, `-abc`, `-o=value`, `-ovalue` → short option group (see
+ *   {@link #_helpers.parsers.shortGroups}).
+ * - Anything else → ordinary token: either a pending command word (static
+ *   mode) or a dynamic argument (dynamic mode).
+ *
+ * ---------------------------------------------------------------------
+ * 🔷 OPTION RECOGNITION
+ * ---------------------------------------------------------------------
+ *
+ * Long options use their declared canonical names when a definition is found;
+ * unknown long options retain the parsed name. Short options retain the
+ * supplied abbreviation character so the runner can distinguish explicit
+ * names from abbreviations when resolving repeated inputs.
+ *
+ * Explicit non-boolean values remain raw strings here; boolean flags produce
+ * boolean values. The runner later applies the declared data type and builds
+ * typed option data.
+ *
+ * `--no-<name>` is recognized as negation only when the positive name is
+ * declared as a boolean option; otherwise it falls through as an ordinary
+ * unknown option.
+ *
+ * ---------------------------------------------------------------------
+ * 🔷 UNKNOWN OPTION HANDLING
+ * ---------------------------------------------------------------------
+ *
+ * Unknown options are preserved with their raw token and name, but do not
+ * consume the following token as a value because their data type is unknown.
+ * The runner's option-construction phase reports them as warnings in the
+ * context of the selected command.
+ *
+ * ---------------------------------------------------------------------
+ * 🔷 ERROR MODEL
+ * ---------------------------------------------------------------------
+ *
+ * Two error categories originate here:
+ *
+ * - User-input errors (invalid negation, negation with an inline value) are
+ *   thrown as {@link CLIRuntimeError} with an `[option:<reason>]` tag and the
+ *   human-readable {@link Error} as `cause`. These propagate to the runner's
+ *   caller as runtime errors.
+ *
+ * - Internal invariant violations (parsing after the `--` breakpoint) are
+ *   thrown as plain {@link Error}. These signal a bug in the runner's
+ *   traversal logic, not user input, and are not classified as runtime
+ *   errors.
+ *
+ * ---------------------------------------------------------------------
+ * 🔷 STATE MANAGEMENT
+ * ---------------------------------------------------------------------
+ *
+ * One invocation-wide flag survives across {@link TokensParser.parseFor}
+ * calls:
+ *
+ * - `reachedBreakpoint` — set once `--` is consumed; later parse attempts
+ *   throw rather than resume option interpretation.
+ *
+ * The pending word (`#_nextWord`) is per-parse state: it is cleared at the
+ * start of each {@link TokensParser.parseFor} call so the runner can drive
+ * descent without stale pending tokens.
+ *
+ * @since 1.0.0
  */
 export class TokensParser {
-    /** Shared cursor over the raw CLI tokens. */
+    /**
+     * Shared cursor over the raw CLI tokens.
+     *
+     * Advanced by this parser as it consumes options, option values, command
+     * words, and post-break arguments. The same pointer is read by the runner
+     * to coordinate descent.
+     *
+     * @since 1.0.0
+     */
     readonly #_pointer: TokensPointer;
 
     /**
      * First consumed ordinary token not yet resolved by the runner.
      *
      * This is intentionally separate from the pointer: the token has already
-     * been consumed from the underlying stream.
+     * been consumed from the underlying stream. The runner reads this value to
+     * decide whether to descend into a child command; when it does, the next
+     * {@link TokensParser.parseFor} call clears it.
+     *
+     * @since 1.0.0
      */
     #_nextWord?: string;
 
@@ -56,12 +162,12 @@ export class TokensParser {
      * Parsing state shared across command targets in one invocation.
      *
      * `reachedBreakpoint` prevents later commands from attempting to resume
-     * option parsing after `--`. `terminatedByDynamicCommand` changes ordinary
-     * token handling after a non-delegating dynamic target has been reached.
+     * option parsing after `--` has been consumed.
+     *
+     * @since 1.0.0
      */
     readonly #_flags = {
-        reachedBreakpoint: false,
-        terminatedByDynamicCommand: false
+        reachedBreakpoint: false
     }
 
     /**
@@ -78,18 +184,30 @@ export class TokensParser {
         this.#_pointer = pointer;
     }
 
-    /** Token classification and command-local option lookup routines. */
+    /**
+     * Token Classification and Option Lookup Routines
+     * ------------------------------------------------
+     *
+     * Internal helpers grouped by concern: command-local option lookup and
+     * token-shape heuristics used to decide whether a following token may be
+     * consumed as an option value.
+     *
+     * Every member closes over the parser instance and shares {@link #_pointer}.
+     *
+     * @since 1.0.0
+     */
     readonly #_helpers = {
         /**
          * Looks up an option name or abbreviation in the current command.
          *
          * Names are normalized before lookup. Ancestor command definitions are
          * not searched here; the runner decides which command is current for
-         * each call to {@link parseFor}.
+         * each call to {@link TokensParser.parseFor}.
          *
          * @param cmd Command whose local option definitions apply.
          * @param name Name or abbreviation parsed from the token.
          * @returns The matching definition, or `null` when it is undeclared.
+         * @since 1.0.0
          */
         findOption: (cmd: CLICommand<CommandMode>, name: string) => {
             const normalized = normalizeName<OptionID>(name);
@@ -105,21 +223,45 @@ export class TokensParser {
          *
          * @param token Token to inspect.
          * @returns Whether the token has an option prefix.
+         * @since 1.0.0
          */
         isOptionToken: (token: string): boolean => {
             return token.startsWith("--") || /^-[a-zA-Z]/.test(token);
         },
 
+        /**
+         * Token-Shape Parsers
+         * -------------------
+         *
+         * One routine per recognized token prefix: the `--` breakpoint, long
+         * options (`--...`), and short-option groups (`-...`). Each receives
+         * the already-consumed token, the current command, and the in-progress
+         * result object to populate.
+         *
+         * @since 1.0.0
+         */
         parsers: {
             /**
-             * Consumes the remainder of argv after `--` as positional input.
+             * Consume the Remainder of argv After `--`
+             * -----------------------------------------
              *
-             * The breakpoint token itself has already been consumed by
-             * `parseFor`. This routine drains the shared pointer and marks the
+             * Drains the shared pointer into `args.afterBreak` and marks the
              * parser so that later parse attempts fail rather than resume
              * option or command interpretation.
              *
+             * The breakpoint token itself has already been consumed by
+             * {@link TokensParser.parseFor} before this routine is called.
+             *
+             * ---------------------------------------------------------------------
+             * 🔷 POST-BREAK SEMANTICS
+             * ---------------------------------------------------------------------
+             *
+             * No later token can be interpreted as an option or command word.
+             * The drained tokens are positional input for whichever command is
+             * the final target.
+             *
              * @param res Result object for the current parse call.
+             * @since 1.0.0
              */
             breakpoint: (res: TokensParsingResult): void => {
                 /*
@@ -136,19 +278,45 @@ export class TokensParser {
             },
 
             /**
-             * Parses one already-consumed long-option token.
+             * Parse One Long-Option Token
+             * ---------------------------
              *
-             * Declared definitions provide canonical names and value types.
-             * A following token is consumed only as a value for a declared
-             * non-boolean option and only when it does not have an option
-             * prefix. Unknown options retain their name and do not claim a
-             * following token.
+             * Handles `--name`, `--name=value`, and declared boolean negations
+             * `--no-name` for one already-consumed long-option token.
+             *
+             * ---------------------------------------------------------------------
+             * 🔷 NEGATION HANDLING
+             * ---------------------------------------------------------------------
+             *
+             * `--no-<name>` is recognized as negation only when the positive
+             * name is declared as a boolean option. Otherwise it falls through
+             * as an ordinary unknown option.
+             *
+             * A declared non-boolean option cannot be negated; doing so throws
+             * a {@link CLIRuntimeError}. A negated option cannot also carry an
+             * inline `=value`; doing so throws a {@link CLIRuntimeError}.
+             *
+             * ---------------------------------------------------------------------
+             * 🔷 VALUE CONSUMPTION
+             * ---------------------------------------------------------------------
+             *
+             * - Inline `=value` is kept as a raw string for the runner's typed
+             *   conversion.
+             * - A declared boolean flag is complete without looking at the next
+             *   token.
+             * - A declared non-boolean option consumes the next token as its
+             *   value only when that token does not resemble another option;
+             *   otherwise the option is returned without a `value` and the
+             *   runner's required-value validation handles the gap.
+             * - An unknown option never consumes a following token, because its
+             *   data type is unknown.
              *
              * @param token Long-option token already consumed from the pointer.
              * @param cmd Current command whose local definitions apply.
              * @param res Result object for the current parse call.
-             * @throws If a declared non-boolean option is negated, or a
-             * negated option is assigned an inline value.
+             * @throws {CLIRuntimeError} If a declared non-boolean option is
+             * negated, or a negated option is assigned an inline value.
+             * @since 1.0.0
              */
             startsWithDoubleDash: (
                 token: string,
@@ -174,11 +342,11 @@ export class TokensParser {
                  */
                 if (negatedDefinition) {
                     if (negatedDefinition.dataType !== "boolean") {
-                        throw new Error(`Option "${negatedDefinition.name}" is not boolean and cannot be negated`);
+                        throw CLIRuntimeError.create(`Option "${negatedDefinition.name}" can only be used with a boolean option`);
                     }
 
                     if (equalsIndex !== -1) {
-                        throw new Error(`Negated option "--${optionName}" cannot have a value`);
+                        throw CLIRuntimeError.create(`Negated option "--${optionName}" cannot have a value`);
                     }
 
                     res.options.push({
@@ -232,18 +400,37 @@ export class TokensParser {
             },
 
             /**
-             * Expands one already-consumed short-option token from left to right.
+             * Expand One Short-Option Group
+             * -----------------------------
+             *
+             * Expands one already-consumed short-option token from left to
+             * right: `-x`, grouped flags `-abc`, attached values `-o=value` or
+             * `-ovalue`.
+             *
+             * ---------------------------------------------------------------------
+             * 🔷 EXPANSION RULES
+             * ---------------------------------------------------------------------
              *
              * Boolean definitions are emitted as flags. The first declared
              * non-boolean definition consumes the rest of the group, an inline
              * value, or the next eligible token as its value, then ends
-             * expansion. The emitted option name is the character from the
-             * short token, not the definition's canonical name, so the runner
-             * can retain whether the user supplied an abbreviation.
+             * expansion.
+             *
+             * The emitted option name is the character from the short token,
+             * not the definition's canonical name, so the runner can retain
+             * whether the user supplied an abbreviation.
+             *
+             * ---------------------------------------------------------------------
+             * 🔷 VALUE ELIGIBILITY
+             * ---------------------------------------------------------------------
+             *
+             * A separate next token is consumed as a value only when it does
+             * not resemble another option (per {@link #_helpers.isOptionToken}).
              *
              * @param token Short-option token already consumed from the pointer.
              * @param cmd Current command whose local definitions apply.
              * @param res Result object for the current parse call.
+             * @since 1.0.0
              */
             shortGroups: (
                 token: string,
@@ -324,9 +511,17 @@ export class TokensParser {
     get nextWord(): string | undefined { return this.#_nextWord; }
 
     /**
-     * Parses options and ordinary tokens according to the current command mode.
+     * Parse Options and Ordinary Tokens for One Command
+     * -------------------------------------------------
      *
-     * Supported forms include:
+     * The main entry point. Consumes tokens from the shared pointer according
+     * to the current command's option definitions and mode, populating a
+     * {@link TokensParsingResult} with recognized option tokens, dynamic
+     * arguments, and post-break positional arguments.
+     *
+     * ---------------------------------------------------------------------
+     * 🔷 SUPPORTED FORMS
+     * ---------------------------------------------------------------------
      *
      * - Long options: `--name`, `--name=value`, and declared boolean
      *   negations such as `--no-name`.
@@ -337,30 +532,47 @@ export class TokensParser {
      * - `--`, after which every remaining token is returned in
      *   `args.afterBreak`.
      *
+     * ---------------------------------------------------------------------
+     * 🔷 UNKNOWN OPTIONS
+     * ---------------------------------------------------------------------
+     *
      * Unknown options are preserved with their raw token and name, but do not
      * consume the following token as a value because their data type is
      * unknown. A known non-boolean option with no available value is returned
      * without a `value`; required-value validation belongs to the runner's
      * option-construction phase.
      *
-     * For static commands, the first ordinary token is consumed and exposed as
-     * `nextWord`, then parsing pauses so the runner can resolve a child command.
-     * A non-delegating dynamic command instead collects ordinary tokens into
-     * `args.dynamic` and continues recognizing options until `--`. A dynamic
-     * delegator does not enter that mode because its remaining words belong to
-     * the delegated application's command tree.
+     * ---------------------------------------------------------------------
+     * 🔷 ORDINARY TOKEN HANDLING
+     * ---------------------------------------------------------------------
      *
-     * The returned `args` object keeps dynamic loose arguments separate from
-     * post-break positional arguments. The runner combines those collections
-     * when it creates the dynamic command context.
+     * Decided per-call from the current command's mode:
+     *
+     * - Static command → the first ordinary token is consumed and exposed as
+     *   {@link nextWord}, then parsing pauses so the runner can resolve a child
+     *   command.
+     *
+     * - Dynamic command → ordinary tokens are collected into `args.dynamic`
+     *   and option parsing continues until `--`.
+     *
+     * ---------------------------------------------------------------------
+     * 🔷 RESULT ISOLATION
+     * ---------------------------------------------------------------------
+     *
+     * Each call returns a fresh {@link TokensParsingResult} describing only the
+     * tokens consumed by that call. The runner combines the per-call results
+     * into the invocation-wide accumulators.
      *
      * @param cmd Command whose option names, abbreviations, and data types are
      * used to interpret this portion of the stream.
      * @returns Parsed option tokens, dynamic arguments, and post-break
      * positional arguments.
-     * @throws If a declared non-boolean option is negated, or a negated option
-     * is also supplied with an explicit value. Also throws if parsing is
-     * attempted after the `--` breakpoint has already been reached.
+     * @throws {CLIRuntimeError} If a declared non-boolean option is negated,
+     * or a negated option is also supplied with an explicit value (propagated
+     * from {@link #_helpers.parsers.startsWithDoubleDash}).
+     * @throws {Error} If parsing is attempted after the `--` breakpoint has
+     * already been reached. This is an internal invariant violation, not a
+ * runtime error.
      * @since 1.0.0
      */
     parseFor(cmd: CLICommand<CommandMode>) {
@@ -369,10 +581,6 @@ export class TokensParser {
 
         if (flags.reachedBreakpoint) {
             throw new Error('Invariant violation: attempting to parse CLI for a command after a breakpoint');
-        }
-
-        if (cmd.mode === 'dynamic' && !cmd.delegation.assigned) {
-            flags.terminatedByDynamicCommand = true;
         }
 
         if (this.#_nextWord) {
@@ -406,7 +614,7 @@ export class TokensParser {
                 continue;
             }
 
-            if (flags.terminatedByDynamicCommand) {
+            if (cmd.mode === 'dynamic') {
                 res.args.dynamic.push(token);
                 continue;
             } else {

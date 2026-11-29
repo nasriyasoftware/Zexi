@@ -92,7 +92,7 @@ export class TerminalOutput {
      */
     #_writeEntry(entry: TerminalBufferEntry): boolean {
         const { isError, output, encoding, callback } = entry;
-        const { writer, thisCTX } = terminalStreams.getWritingCTX(isError);
+        const { writer, thisCTX } = terminalStreams.getWritingCTX({ isError });
 
         if (!writer.write) {
             throw new Error(

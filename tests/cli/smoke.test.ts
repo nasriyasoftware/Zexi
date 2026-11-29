@@ -1,5 +1,4 @@
-import zexi from "../../src";
-import terminalIO from "@/core/terminal/io";
+import zexi from "@/zexi";
 import StdMocks from "../mocks/std";
 
 describe("Zexi CLI Smoke Tests", () => {
@@ -9,17 +8,13 @@ describe("Zexi CLI Smoke Tests", () => {
 
     afterEach(() => {
         mock.restore();
-
-        if (!terminalIO.output.interception.intercepting) {
-            terminalIO.output.interception.intercepting = true;
-        }
     });
 
     // ---------------------------
     // SEEN HANDLERS
     // ---------------------------
 
-    it("seen handlers run in correct order", async () => {
+    it("runs seen handlers in ancestor-to-descendant order", async () => {
         const calls: string[] = [];
 
         const app = zexi.cli.createApp("app");
@@ -48,8 +43,9 @@ describe("Zexi CLI Smoke Tests", () => {
     // ROOT
     // ---------------------------
 
-    it("runs root action", async () => {
+    it("runs the root lifecycle, middleware, and action", async () => {
         const app = createTestApp();
+
         setArgv("");
 
         const res = await app.run();
@@ -62,12 +58,25 @@ describe("Zexi CLI Smoke Tests", () => {
         expect(res).toBe("root-result");
     });
 
+    it("does not run root middleware when a subcommand is selected", async () => {
+        const app = createTestApp();
+
+        setArgv("version");
+
+        await app.run();
+        await zexi.terminal.drain();
+
+        StdMocks.expect.stdout.write.toHaveBeenCalledWith("onSeen: version");
+        StdMocks.expect.stdout.write.toNot.haveBeenCalledWith("middleware hit");
+    });
+
     // ---------------------------
     // VERSION COMMAND
     // ---------------------------
 
-    it("runs version command (default)", async () => {
+    it("runs the version command with its default option", async () => {
         const app = createTestApp();
+
         setArgv("version");
 
         const res = await app.run();
@@ -79,8 +88,9 @@ describe("Zexi CLI Smoke Tests", () => {
         expect(res).toBe("1.0.0");
     });
 
-    it("runs version with long option", async () => {
+    it("runs the version command with a long option", async () => {
         const app = createTestApp();
+
         setArgv("version --output=json");
 
         const res = await app.run();
@@ -89,11 +99,14 @@ describe("Zexi CLI Smoke Tests", () => {
         StdMocks.expect.stdout.write.toHaveBeenCalledWith("onSeen: version");
         StdMocks.expect.stdout.write.toHaveBeenCalledWith("json-output");
 
-        expect(res).toEqual({ version: "1.0.0" });
+        expect(res).toEqual({
+            version: "1.0.0"
+        });
     });
 
-    it("runs version with short option", async () => {
+    it("runs the version command with a short option", async () => {
         const app = createTestApp();
+
         setArgv("version -o json");
 
         const res = await app.run();
@@ -102,11 +115,14 @@ describe("Zexi CLI Smoke Tests", () => {
         StdMocks.expect.stdout.write.toHaveBeenCalledWith("onSeen: version");
         StdMocks.expect.stdout.write.toHaveBeenCalledWith("json-output");
 
-        expect(res).toEqual({ version: "1.0.0" });
+        expect(res).toEqual({
+            version: "1.0.0"
+        });
     });
 
-    it("runs version via alias", async () => {
+    it("runs the version command through its alias", async () => {
         const app = createTestApp();
+
         setArgv("v");
 
         const res = await app.run();
@@ -122,8 +138,9 @@ describe("Zexi CLI Smoke Tests", () => {
     // DELEGATION
     // ---------------------------
 
-    it("delegates to pkg app", async () => {
+    it("delegates execution to the target app", async () => {
         const app = createTestApp();
+
         setArgv("pkgs install react");
 
         const res = await app.run();
@@ -139,8 +156,9 @@ describe("Zexi CLI Smoke Tests", () => {
         });
     });
 
-    it("delegation with options", async () => {
+    it("passes options to a delegated command", async () => {
         const app = createTestApp();
+
         setArgv("pkgs install react -d --source=github");
 
         const res = await app.run();
@@ -155,14 +173,17 @@ describe("Zexi CLI Smoke Tests", () => {
         });
     });
 
-    it("multiple packages", async () => {
+    it("passes multiple packages to a delegated dynamic command", async () => {
         const app = createTestApp();
+
         setArgv("pkgs install react vue svelte");
 
         const res = await app.run() as { installed: string[]; };
         await zexi.terminal.drain();
 
-        StdMocks.expect.stdout.write.toHaveBeenCalledWith("Packages: react, vue, svelte");
+        StdMocks.expect.stdout.write.toHaveBeenCalledWith(
+            "Packages: react, vue, svelte"
+        );
 
         expect(res.installed).toEqual([
             "react",
@@ -171,8 +192,9 @@ describe("Zexi CLI Smoke Tests", () => {
         ]);
     });
 
-    it("no packages", async () => {
+    it("supports a delegated dynamic command without packages", async () => {
         const app = createTestApp();
+
         setArgv("pkgs install");
 
         const res = await app.run() as { installed: string[]; };
@@ -183,11 +205,13 @@ describe("Zexi CLI Smoke Tests", () => {
         expect(res.installed).toEqual([]);
     });
 
-    it("delegation preserves remaining args correctly", async () => {
+    it("preserves remaining arguments during delegation", async () => {
         const app = createTestApp();
+
         setArgv("pkgs install react vue -- --flag");
 
         const res = await app.run() as { installed: string[]; };
+        await zexi.terminal.drain();
 
         expect(res.installed).toEqual([
             "react",
@@ -196,21 +220,28 @@ describe("Zexi CLI Smoke Tests", () => {
         ]);
     });
 
-    it("delegated command return propagates to root", async () => {
+    it("propagates a delegated command's return value", async () => {
         const app = createTestApp();
+
         setArgv("pkgs install react");
 
-        const res = await app.run() as { installed: string[]; };
+        const res = await app.run();
+        await zexi.terminal.drain();
 
-        expect(res.installed).toEqual(["react"]);
+        expect(res).toEqual({
+            installed: ["react"],
+            source: "npm",
+            saveDev: false
+        });
     });
 
     // ---------------------------
     // TERMINATION
     // ---------------------------
 
-    it("middleware user_error terminates execution", async () => {
+    it("terminates execution when middleware returns a user error", async () => {
         const app = createTestApp();
+
         setArgv("--fail");
 
         const res = await app.run();
@@ -222,7 +253,7 @@ describe("Zexi CLI Smoke Tests", () => {
         expect(res).toBeUndefined();
     });
 
-    it("middleware success termination stops execution", async () => {
+    it("stops execution when middleware terminates successfully", async () => {
         const app = zexi.cli.createApp("test")
             .use(async (_ctx, terminate) => {
                 terminate({
@@ -248,32 +279,39 @@ describe("Zexi CLI Smoke Tests", () => {
     // OPTIONS / PARSING
     // ---------------------------
 
-    it("flag without value works", async () => {
+    it("supports a boolean flag without an explicit value", async () => {
         const app = createTestApp();
+
         setArgv("pkgs install react -d");
 
         const res = await app.run() as { saveDev: boolean; };
+        await zexi.terminal.drain();
 
         expect(res.saveDev).toBe(true);
     });
 
-    it("-- stops option parsing", async () => {
+    it("stops option parsing after --", async () => {
         const app = createTestApp();
+
         setArgv("pkgs install -- --not-an-option file.txt");
 
         const res = await app.run() as { installed: string[]; };
+        await zexi.terminal.drain();
 
         expect(res.installed).toContain("--not-an-option");
         expect(res.installed).toContain("file.txt");
     });
 
-    it("unknown options trigger warning", async () => {
+    it("warns about unknown options", async () => {
         const app = createTestApp();
+
         setArgv("version --unknown=123");
 
-        const warnSpy = spyOn(zexi.terminal, "warn").mockImplementation(() => undefined);
+        const warnSpy = spyOn(zexi.terminal, "warn")
+            .mockImplementation(() => undefined);
 
         await app.run();
+        await zexi.terminal.drain();
 
         expect(warnSpy).toHaveBeenCalledTimes(1);
         expect(warnSpy.mock.calls[0][0]).toEqual(
@@ -281,14 +319,15 @@ describe("Zexi CLI Smoke Tests", () => {
         );
     });
 
-    it("invalid boolean value throws", async () => {
+    it("rejects an invalid boolean value", async () => {
         const app = createTestApp();
-        setArgv("version --output=maybe");
+
+        setArgv("--fail=maybe");
 
         await expect(app.run()).rejects.toThrow();
     });
 
-    it("invalid number option throws", async () => {
+    it("rejects an invalid number option", async () => {
         const app = zexi.cli.createApp("test")
             .command(
                 zexi.cli.createCommand("run")
@@ -309,7 +348,7 @@ describe("Zexi CLI Smoke Tests", () => {
         );
     });
 
-    it("missing required option throws", async () => {
+    it("rejects a missing required option", async () => {
         const app = zexi.cli.createApp("test")
             .command(
                 zexi.cli.createCommand("deploy")
@@ -330,56 +369,63 @@ describe("Zexi CLI Smoke Tests", () => {
         );
     });
 
-    it("last option wins", async () => {
+    it("uses the last explicitly named option", async () => {
         const app = createTestApp();
+
         setArgv("version --output=text --output=json");
 
-        const res = await app.run() as { version: string; };
+        const res = await app.run();
+        await zexi.terminal.drain();
 
-        expect(res.version).toBe("1.0.0");
+        expect(res).toEqual({
+            version: "1.0.0"
+        });
     });
 
-    it("explicit overrides abbrev even if abbrev is later", async () => {
+    it("prioritizes an explicit option over a later abbreviation", async () => {
         const app = createTestApp();
+
         setArgv("version --output=json -o text");
 
-        const res = await app.run() as { version: string; };
+        const res = await app.run();
+        await zexi.terminal.drain();
 
-        expect(res.version).toBe("1.0.0");
+        expect(res).toEqual({
+            version: "1.0.0"
+        });
     });
 
-    it("last explicit option wins among explicit options", async () => {
+    it("uses the last abbreviation when no explicit option is supplied", async () => {
         const app = createTestApp();
-        setArgv("version --output=text --output=json");
 
-        const res = await app.run() as { version: string; };
-
-        expect(res.version).toBe("1.0.0");
-    });
-
-    it("last abbrev option wins among abbrevs", async () => {
-        const app = createTestApp();
         setArgv("version -o text -o json");
 
-        const res = await app.run() as { version: string; };
+        const res = await app.run();
+        await zexi.terminal.drain();
 
-        expect(res.version).toBe("1.0.0");
+        expect(res).toEqual({
+            version: "1.0.0"
+        });
     });
 
-    it("explicit still wins even if multiple abbrevs appear after it", async () => {
+    it("prioritizes an explicit option over multiple later abbreviations", async () => {
         const app = createTestApp();
+
         setArgv("version --output=json -o text -o xml");
 
-        const res = await app.run() as { version: string; };
+        const res = await app.run();
+        await zexi.terminal.drain();
 
-        expect(res.version).toBe("1.0.0");
+        expect(res).toEqual({
+            version: "1.0.0"
+        });
     });
 
     // ---------------------------
     // ERROR PROPAGATION
     // ---------------------------
 
-    it("system error in middleware throws", async () => {
+    it("propagates system errors from middleware", async () => {
         const app = zexi.cli.createApp("err")
             .use(async (_ctx, terminate) => {
                 terminate({
@@ -406,50 +452,55 @@ function setArgv(input: string) {
 }
 
 function createTestApp() {
-    const pkgApp = zexi.cli.createApp("packages-manager").command(
-        zexi.cli.createCommand("install", "dynamic")
-            .aliases(["i", "ins"])
-            .option([
-                {
-                    name: "source",
-                    abbrev: "s",
-                    dataType: "string",
-                    defaultValue: "npm"
-                },
-                {
-                    name: "save-dev",
-                    abbrev: "d",
-                    dataType: "boolean",
-                    defaultValue: false
-                }
-            ])
-            .action(async ctx => {
-                const source = ctx.options.get("source");
-                const saveDev = ctx.options.get("save-dev");
-
-                const pkgs = ctx.args.all;
-
-                if (pkgs.length > 0) {
-                    zexi.terminal.info(
-                        `Packages: ${pkgs.join(", ")}`
-                    );
-                } else {
-                    zexi.terminal.info("No packages");
-                }
-
-                return {
-                    installed: pkgs,
-                    source,
-                    saveDev
-                };
+    const pkgApp = zexi.cli.createApp("pkgs")
+        .command(
+            zexi.cli.createCommand("install", {
+                isDynamic: true
             })
-    ).onRun(async () => {
-        zexi.terminal.info("pkgApp onRun");
-    });
+                .aliases(["i", "ins"])
+                .option([
+                    {
+                        name: "source",
+                        abbrev: "s",
+                        dataType: "string",
+                        defaultValue: "npm"
+                    },
+                    {
+                        name: "save-dev",
+                        abbrev: "d",
+                        dataType: "boolean",
+                        defaultValue: false
+                    }
+                ])
+                .action(async ctx => {
+                    const source = ctx.options.get("source");
+                    const saveDev = ctx.options.get("save-dev");
 
-    const app = zexi.cli.createApp("my-cli").onRun(async () => {
-        zexi.terminal.info("root onRun");
-    });
+                    const pkgs = ctx.args.all;
+
+                    if (pkgs.length > 0) {
+                        zexi.terminal.info(
+                            `Packages: ${pkgs.join(", ")}`
+                        );
+                    } else {
+                        zexi.terminal.info("No packages");
+                    }
+
+                    return {
+                        installed: pkgs,
+                        source,
+                        saveDev
+                    };
+                })
+        )
+        .onRun(async () => {
+            zexi.terminal.info("pkgApp onRun");
+        });
+
+    const app = zexi.cli.createApp("my-cli")
+        .onRun(async () => {
+            zexi.terminal.info("root onRun");
+        });
 
     app.option({
         name: "fail",
@@ -492,8 +543,8 @@ function createTestApp() {
             })
     );
 
-    app.command(
-        zexi.cli.createCommand("pkgs", "dynamic", pkgApp)
+    app.proxy(
+        zexi.cli.createProxy(pkgApp)
     );
 
     app.action(async () => {

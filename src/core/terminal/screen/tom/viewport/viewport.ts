@@ -195,21 +195,22 @@ class TerminalViewport {
      * @since 1.0.0
      */
     render() {
-        const linesByRow = new Map<number, EntryLine>();
+        const linesByRow = new Map<number, { line: EntryLine, isError: boolean }>();
 
         for (const entry of this.#_entries.entries) {
             for (const line of entry.lines) {
                 const row = this.#_getLineRow(line.number);
                 if (row !== null) {
-                    linesByRow.set(row, line);
+                    linesByRow.set(row, { line, isError: entry.isError });
                 }
             }
         }
 
         for (let row = 0; row < terminalIO.height; row++) {
-            const line = linesByRow.get(row);
-            if (line) {
-                this.buffer.updateRow(row, line.text);
+            const data = linesByRow.get(row);
+            if (data) {
+                const { line, isError } = data;
+                this.buffer.updateRow({ row, text: line.text, isError });
             } else {
                 this.buffer.clearIfTracked(row);
             }
@@ -230,7 +231,7 @@ class TerminalViewport {
         })();
 
 
-        const lastVisibleLine = linesByRow.get(lastVisibleRow)!;
+        const lastVisibleLine = linesByRow.get(lastVisibleRow)!.line;
         const column = Math.min(
             lastVisibleLine.width,
             terminalIO.width - 1

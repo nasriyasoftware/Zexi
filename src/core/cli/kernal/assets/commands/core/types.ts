@@ -1,11 +1,8 @@
-import type { CLIOptionManager } from "../option/manager";
-import type { CommandContext } from "../runner/context/cmd.context";
-import type { ZexiDelegatorCommand } from "./main/zexi.delegator.cmd";
-import type { ZexiDynamicCommand } from "./main/zexi.dynamic.cmd";
-import type { ZexiStaticCommand } from "./main/zexi.static.cmd";
-import type { CLICommandManager } from "./core/manager";
-import type { OptionAbbrev, OptionName } from "../../types/types";
-import type { OptionData } from "../option/option.data";
+import type { OptionData } from "../../option/option.data";
+import type { CommandContext } from "../../runner/context/cmd.context";
+import type { CLIOptionManager } from "../../option/manager";
+import type { CLICommandManager } from "./assets/cli.cmd.manager";
+import type { OptionAbbrev, OptionName } from "../../../types/types";
 
 export type CLICommandParamsType<M extends CommandMode> = {
     /**
@@ -47,9 +44,6 @@ export type CLICommandConfigType = {
 }
 
 export type CommandMode = 'static' | 'dynamic';
-export type ZexiCommand = ZexiDynamicCommand | ZexiDelegatorCommand | ZexiStaticCommand;
-export type CreatedCommand<T extends CommandMode> = T extends 'dynamic' ? ZexiDynamicCommand : ZexiStaticCommand;
-
 export type AppCMDOptions = Record<OptionName | OptionAbbrev, unknown>;
 export type AppCMDArgs = { positional: readonly string[]; loose: readonly string[]; all: readonly string[] };
 export type CommandContextOptions = Map<OptionName | OptionAbbrev, OptionData>;

@@ -9,7 +9,8 @@ import ZexiTerminalControllerInstance from "../controller/controller";
 import consoleStyler from "../styling/styler";
 import atomix from "@nasriya/atomix";
 
-import { ZEXI_LOG_LEVELS, ZexiTerminalConfigs, type TerminalLogOptions, type ZexiLogLevel } from "../types";
+import { ZEXI_LOG_LEVELS } from "../types";
+import type { ZexiTerminalConfigs, TerminalLogOptions, ZexiLogLevel } from "../types";
 import type { TerminalEventName, TerminalLogEvent } from "../events/types";
 import type { JsonOptions } from "../pipeline/4-rendering/renderers/json/types";
 import type { DebugOptions } from "../pipeline/4-rendering/renderers/debug/types";
@@ -320,7 +321,11 @@ class TerminalLogService {
         ct.queue.addTask({
             priority: 1,
             type: 'logging',
-            action: () => ct.screenEngine.create({ value: message, final: true })
+            action: () => ct.screenEngine.create({
+                value: message,
+                final: true,
+                isError: event.level === 'error' || event.level === 'fatal'
+            })
         });
     }
 
