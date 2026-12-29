@@ -5,9 +5,3 @@ onlyFailures = true
 concurrent = true
 timeout = 500
 bail = 5
-
-[install]
-registry = "https://registry.npmjs.org/"
-
-[install.scopes]
-"@nasriya" = "https://registry.nasriya.net/"
