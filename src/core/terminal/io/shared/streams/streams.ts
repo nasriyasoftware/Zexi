@@ -48,6 +48,26 @@ class TerminalStreams {
     });
 
     /**
+     * Checks whether the current stream snapshot contains a method reference.
+     *
+     * This checks the captured reference rather than the live stream property,
+     * which may already contain an interceptor. Terminal-control methods can
+     * be absent on non-interactive streams.
+     *
+     * @param stream - Configured output stream whose snapshot is inspected.
+     * @param method - Captured write or terminal-control method to check.
+     * @returns `true` if the snapshot contains a function for the method.
+     * @since 1.0.0
+     */
+    hasCapturedMethod(
+        stream: 'stdout' | 'stderr',
+        method: 'write' | 'cursorTo' | 'clearLine' | 'clearScreenDown' | 'moveCursor'
+    ): boolean {
+        const references = this.#_CURRENT.METHOD_REFERENCES;
+        return typeof references[stream][method] === 'function';
+    }
+
+    /**
      * Gets the captured writer and configured stream receiver for an output.
      *
      * The pair must be used together: the writer is invoked with `thisCTX` as

@@ -43,7 +43,7 @@ const stderrWriteInterceptor: ProcessStderrWriter = (...args) => {
         ? req.output.replace(/(?:\r\n|\r|\n)+$/, '')
         : Buffer.from(req.output).toString(req.encoding);
 
-    void zexiTerminal.createEntry({
+    void zexiTerminal.interactions.createEntry({
         value: output,
         final: true
     }, {

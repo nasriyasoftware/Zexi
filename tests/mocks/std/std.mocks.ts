@@ -8,6 +8,27 @@ import { ExpectPublicOptions, MockedCall, MockType, StdInput, StdOutput } from "
 class StdMocks {
     static reset() {
         ct.reset();
+
+        for (const stream of [ct.stdin, ct.stdout, ct.stderr]) {
+            const methods = [
+                stream.write, stream.on, stream.once, stream.off,
+                stream.addListener, stream.removeListener, stream.emit
+            ];
+
+            for (const method of methods) {
+                if (typeof method.mockClear === "function") { method.mockClear(); }
+            }
+        }
+
+        for (const method of [ct.stdin.setRawMode, ct.stdin.resume, ct.stdin.pause]) {
+            if (typeof method.mockClear === "function") { method.mockClear(); }
+        }
+
+        for (const stream of [ct.stdout, ct.stderr]) {
+            for (const method of [stream.cursorTo, stream.moveCursor, stream.clearLine, stream.clearScreenDown]) {
+                if (typeof method.mockClear === "function") { method.mockClear(); }
+            }
+        }
     }
 
     static get stdout() { return ct.stdout; }

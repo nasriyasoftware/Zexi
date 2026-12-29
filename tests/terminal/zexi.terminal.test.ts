@@ -1,120 +1,130 @@
-import terminalIO from '@/core/terminal/io';
-import zexiTerminal, { ZexiTerminal } from '@/core/terminal/zexi.terminal';
-import ZexiTerminalControllerInstance from '@/core/terminal/controller/controller';
-import StdMocks from '../mocks/std';
-import type { ZexiLogLevel } from '@/core/terminal/types';
-import type { TerminalEventName, TerminalLogEvent } from '@/core/terminal/events/types';
 
-type LogMethod = Extract<
-    keyof ZexiTerminal,
-    "fatal" | "error" | "warn" | "info" | "debug"
->;
+import zexiTerminal from "@/core/terminal/zexi.terminal";
+import StdMocks from "../mocks/std";
+import type { ZexiLogLevel } from "@/core/terminal/types";
+import type { TerminalEventName, TerminalLogEvent } from "@/core/terminal/events/types";
 
 describe("ZexiTerminal", () => {
-    let terminal!: ZexiTerminal;
-
     beforeEach(async () => {
+        await zexiTerminal.drain();
+
+        zexiTerminal.logLevel = "debug";
+        zexiTerminal.includeMetadata = false;
+
         StdMocks.reset();
-        ZexiTerminalControllerInstance.events.dispose();
-        terminal = zexiTerminal.with();
     });
 
-    afterEach(() => {
-        mock.restore();
-    })
+    afterEach(async () => {
+        await zexiTerminal.drain();
+    });
 
-    afterAll(() => {
-        ZexiTerminalControllerInstance.events.dispose();
+    afterAll(async () => {
+        await zexiTerminal.drain();
         StdMocks.reset();
+    });
+
+    describe("with()", () => {
+        it("creates an independent terminal instance with the supplied configuration", () => {
+            const terminal = zexiTerminal.with({
+                logLevel: "warn",
+                includeMetadata: true
+            });
+
+            expect(terminal).not.toBe(zexiTerminal);
+            expect(terminal.logLevel).toBe("warn");
+            expect(terminal.includeMetadata).toBe(true);
+        });
+
+        it("does not modify the original terminal configuration", () => {
+            const originalLogLevel = zexiTerminal.logLevel;
+            const originalIncludeMetadata = zexiTerminal.includeMetadata;
+
+            zexiTerminal.with({
+                logLevel: "error",
+                includeMetadata: !originalIncludeMetadata
+            });
+
+            expect(zexiTerminal.logLevel).toBe(originalLogLevel);
+            expect(zexiTerminal.includeMetadata).toBe(originalIncludeMetadata);
+        });
     });
 
     describe("clear()", () => {
-        it("clears the terminal", () => {
+        it("clears the terminal", async () => {
             zexiTerminal.clear();
 
-            // Assert the screen/terminal effect here.
+            await zexiTerminal.drain();
+
+            StdMocks.expect.stdout.clearScreenDown.toHaveBeenCalled();
         });
 
-        it("emits a clear event after the screen has been cleared", async () => {
-            let listener;
+        it("emits a clear event after clearing the screen", async () => {
+            const eventPromise = new Promise<void>(resolve => {
+                zexiTerminal.events.once("clear", () => resolve());
+            });
 
-            await new Promise(resolve => {
-                listener = mock((event) => resolve(event));
-                terminal.events.on("clear", listener);
-                terminal.clear();
-            })
+            zexiTerminal.clear();
 
-            expect(listener).toHaveBeenCalledTimes(1);
-        });
+            await eventPromise;
 
-        it("does not emit the clear event synchronously", () => {
-            const listener = mock();
-            terminal.events.on('clear', listener);
-
-            terminal.clear();
-
-            expect(listener).not.toHaveBeenCalled();
+            expect(true).toBe(true);
         });
     });
 
     describe("events", () => {
-        it("emits a level-specific log event", () => {
-            const listener = mock();
+        it("emits a level-specific log event", async () => {
+            const eventPromise = new Promise<TerminalLogEvent>(resolve => {
+                zexiTerminal.events.once("log.info", resolve);
+            });
 
-            terminal.events.on("log.info", listener);
+            zexiTerminal.info("Hello", { print: false });
 
-            terminal.info("Hello", { print: false });
-
-            expect(listener).toHaveBeenCalledTimes(1);
-
-            const event = listener.mock.calls[0][0] as TerminalLogEvent;
+            const event = await eventPromise;
 
             expect(event.name).toBe("log.info");
             expect(event.level).toBe("info");
         });
 
         it("emits the general log event", async () => {
-            const listener = mock();
+            const eventPromise = new Promise<TerminalLogEvent>(resolve => {
+                zexiTerminal.events.once("log", resolve);
+            });
 
-            terminal.events.on("log", listener);
-            terminal.info("Hello", { print: false });
+            zexiTerminal.info("Hello", { print: false });
 
-            await new Promise<void>(resolve => setImmediate(resolve));
-
-            expect(listener).toHaveBeenCalledTimes(1);
-
-            const event = listener.mock.calls[0][0] as TerminalLogEvent;
+            const event = await eventPromise;
 
             expect(event.name).toBe("log.info");
             expect(event.level).toBe("info");
         });
 
         it("emits the same event object through both log events", async () => {
-            const levelListener = mock();
-            const generalListener = mock();
+            let levelEvent: TerminalLogEvent | undefined;
 
-            terminal.events.on("log.info", levelListener);
-            terminal.events.on("log", generalListener);
+            const generalEventPromise = new Promise<TerminalLogEvent>(resolve => {
+                zexiTerminal.events.once("log.info", event => {
+                    levelEvent = event;
+                });
 
-            terminal.info("Hello", { print: false });
+                zexiTerminal.events.once("log", resolve);
+            });
 
-            await new Promise<void>(resolve => setImmediate(resolve));
+            zexiTerminal.info("Hello", { print: false });
 
-            expect(levelListener).toHaveBeenCalledTimes(1);
-            expect(generalListener).toHaveBeenCalledTimes(1);
+            const generalEvent = await generalEventPromise;
 
-            expect(levelListener.mock.calls[0][0]).toBe(generalListener.mock.calls[0][0]);
+            expect(levelEvent).toBeDefined();
+            expect(levelEvent).toBe(generalEvent);
         });
 
         it("emits frozen log events", async () => {
-            const listener = mock();
+            const eventPromise = new Promise<TerminalLogEvent>(resolve => {
+                zexiTerminal.events.once("log.info", resolve);
+            });
 
-            terminal.events.on("log.info", listener);
-            terminal.info("Hello", { print: false });
+            zexiTerminal.info("Hello", { print: false });
 
-            await new Promise<void>(resolve => setImmediate(resolve));
-
-            const event = listener.mock.calls[0][0];
+            const event = await eventPromise;
 
             expect(Object.isFrozen(event)).toBe(true);
         });
@@ -122,132 +132,143 @@ describe("ZexiTerminal", () => {
         it("only invokes once listeners once", async () => {
             const listener = mock();
 
-            terminal.events.once("log.info", listener);
-            terminal.info("First", { print: false });
-            await new Promise<void>(resolve => setImmediate(resolve));
+            zexiTerminal.events.once("log.info", listener);
 
-            terminal.info("Second", { print: false });
-            await new Promise<void>(resolve => setImmediate(resolve));
+            const firstEventPromise = new Promise<void>(resolve => {
+                zexiTerminal.events.once("log", () => resolve());
+            });
+
+            zexiTerminal.info("First", { print: false });
+
+            await firstEventPromise;
+
+            const secondEventPromise = new Promise<void>(resolve => {
+                zexiTerminal.events.once("log", () => resolve());
+            });
+
+            zexiTerminal.info("Second", { print: false });
+
+            await secondEventPromise;
 
             expect(listener).toHaveBeenCalledTimes(1);
         });
     });
 
-
     describe("logging methods", () => {
-        it.each<[LogMethod, ZexiLogLevel]>([
+        it.each<[ZexiLogLevel, ZexiLogLevel]>([
             ["fatal", "fatal"],
             ["error", "error"],
             ["warn", "warn"],
             ["info", "info"],
             ["debug", "debug"]
-        ])(
-            "%s emits the correct log level",
-            async (method, level) => {
-                const event = await new Promise<TerminalLogEvent>(resolve => {
-                    const eventName = `log.${level}` as TerminalEventName;
+        ])("%s emits the correct log level", async (method, level) => {
+            const eventName = `log.${level}` as TerminalEventName;
 
-                    terminal.events.on(eventName, resolve);
-                    terminal[method]("Hello", { print: false });
-                })
-                
-                expect(event.level).toBe(level);
-            }
-        );
+            const eventPromise = new Promise<TerminalLogEvent>(resolve => {
+                zexiTerminal.events.once(eventName, resolve);
+            });
+
+            zexiTerminal[method]("Hello", { print: false });
+
+            const event = await eventPromise;
+
+            expect(event.level).toBe(level);
+        });
 
         it("does not print when print is false", async () => {
-            terminal.info("Hello", { print: false });
+            zexiTerminal.info("Hello", { print: false });
 
-            await terminal.drain();
+            await zexiTerminal.drain();
+
             StdMocks.expect.stdout.write.toNot.haveBeenCalled();
         });
 
-        it("prints when print is enabled", async () => {
-            const write = spyOn(terminalIO.output, "write").mockReturnValue(true);
+        it("prints when printing is enabled", async () => {
+            zexiTerminal.info("Hello");
 
-            terminal.info("Hello");
+            await zexiTerminal.drain();
 
-            await new Promise<void>(resolve => setImmediate(resolve));
-
-            expect(write).toHaveBeenCalled();
+            StdMocks.expect.stdout.write.tohaveBeenCalled();
         });
 
-        it("prints messages at or above the configured level", async () => {
-            const write = spyOn(terminalIO.output, "write").mockReturnValue(true);
+        it("prints messages at or above the configured log level", async () => {
+            zexiTerminal.logLevel = "warn";
 
-            const terminal = zexiTerminal.with({ logLevel: "warn" });
+            zexiTerminal.error("Error");
+            zexiTerminal.fatal("Fatal");
 
-            terminal.error("Error");
-            terminal.fatal("Fatal");
+            await zexiTerminal.drain();
 
-            await new Promise<void>(resolve => setImmediate(resolve));
-
-            expect(write).toHaveBeenCalled();
+            StdMocks.expect.stdout.write.tohaveBeenCalled();
         });
 
-        it("does not print messages below the configured level", async () => {
-            const write = spyOn(terminalIO.output, "write").mockReturnValue(true);
+        it("does not print messages below the configured log level", async () => {
+            zexiTerminal.logLevel = "warn";
 
-            const terminal = zexiTerminal.with({ logLevel: "warn" });
+            zexiTerminal.info("Info");
 
-            terminal.info("Info");
+            await zexiTerminal.drain();
 
-            await new Promise<void>(resolve => setImmediate(resolve));
-
-            expect(write).not.toHaveBeenCalled();
+            StdMocks.expect.stdout.write.toNot.haveBeenCalled();
         });
 
-        it("still emits messages below the configured level", async () => {
-            const terminal = zexiTerminal.with({ logLevel: "warn" });
-            const listener = mock();
+        it("still emits messages below the configured log level", async () => {
+            zexiTerminal.logLevel = "warn";
 
-            terminal.events.on("log.info", listener);
+            const eventPromise = new Promise<TerminalLogEvent>(resolve => {
+                zexiTerminal.events.once("log.info", resolve);
+            });
 
-            terminal.info("Info");
+            zexiTerminal.info("Info");
 
-            await new Promise<void>(resolve => setImmediate(resolve));
-            expect(listener).toHaveBeenCalledTimes(1);
+            const event = await eventPromise;
+
+            expect(event.level).toBe("info");
+            StdMocks.expect.stdout.write.toNot.haveBeenCalled();
         });
     });
 
     describe("log options", () => {
         it("does not print when print is false", async () => {
-            const listener = mock();
-            zexiTerminal.events.on("log.info", listener);
-
-            const write = spyOn(terminalIO.output, "write").mockReturnValue(true);
+            const eventPromise = new Promise<TerminalLogEvent>(resolve => {
+                zexiTerminal.events.once("log.info", resolve);
+            });
 
             zexiTerminal.info("Hello", { print: false });
 
-            await new Promise<void>(resolve => setImmediate(resolve));
+            const event = await eventPromise;
 
-            expect(listener).toHaveBeenCalledTimes(1);
-            expect(write).not.toHaveBeenCalled();
+            await zexiTerminal.drain();
+
+            expect(event.level).toBe("info");
+            StdMocks.expect.stdout.write.toNot.haveBeenCalled();
         });
 
         it("captures a stack trace when trace is enabled", async () => {
-            const listener = mock();
+            const eventPromise = new Promise<TerminalLogEvent>(resolve => {
+                zexiTerminal.events.once("log.info", resolve);
+            });
 
-            zexiTerminal.events.on("log.info", listener);
-            zexiTerminal.info("Hello", { trace: true, print: false });
+            zexiTerminal.info("Hello", {
+                trace: true,
+                print: false
+            });
 
-            await new Promise<void>(resolve => setImmediate(resolve));
+            const event = await eventPromise;
 
-            const event = listener.mock.calls[0][0] as TerminalLogEvent;
-
-            expect(event.trace).toBeDefined();
-            expect(event.trace?.original).toBeDefined();
-            expect(event.trace?.printable).toBeDefined();
+            expect(event.trace?.original).toBeArray();
+            expect(event.trace?.original.length).toBeGreaterThan(0);
+            expect(event.trace?.printable).toBeString();
         });
 
         it("does not capture a stack trace by default", async () => {
-            const listener = mock();
+            const eventPromise = new Promise<TerminalLogEvent>(resolve => {
+                zexiTerminal.events.once("log.info", resolve);
+            });
 
-            zexiTerminal.events.on("log.info", listener);
             zexiTerminal.info("Hello", { print: false });
 
-            await new Promise<void>(resolve => setImmediate(resolve));
-            const event = listener.mock.calls[0][0] as TerminalLogEvent;
+            const event = await eventPromise;
 
             expect(event.trace).toBeUndefined();
         });

@@ -1,3 +1,5 @@
+import type { StdinKeyInputConsumerHandler } from "../types";
+
 /**
  * Configuration options for capturing input from standard input.
  *
@@ -122,4 +124,26 @@ export type StdinInputValidity = {
      * This value is empty when `valid` is `true`.
      */
     message: string;
+}
+
+/**
+ * Names of events supported by {@link KeyInputCapture}.
+ *
+ * @since 1.0.4
+ */
+export type StdinKeyInputCaptureEvent = keyof StdinKeyInputCaptureEvents;
+
+/**
+ * Event-handler definitions for {@link KeyInputCapture}.
+ *
+ * Maps each supported event name to its corresponding consumer handler.
+ *
+ * @since 1.0.4
+ */
+export type StdinKeyInputCaptureEvents = {
+    /**
+     * Emitted whenever the underlying keyboard input session receives parsed
+     * keyboard input.
+     */
+    input: StdinKeyInputConsumerHandler
 }

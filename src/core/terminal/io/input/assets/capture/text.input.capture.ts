@@ -1,7 +1,7 @@
 import atomix from "@nasriya/atomix";
 import consoleStyler from "../../../../styling/styler";
 import TerminalCell from "../../../../screen/tom/cells/terminal.cell";
-import KeyInputSession from "../session/key.input.session";
+import KeyInputCapture from "./key.input.capture";
 import type {
     StdinCaptureOptions,
     StdinCapturePrivacy,
@@ -333,7 +333,8 @@ class TextInputCapture {
                 this.#_cell.updateParams({ input: '' });
             }
 
-            let capturer: KeyInputSession | undefined;
+            const capturer = new KeyInputCapture()
+            // let capturer: KeyInputSession | undefined;
             let settled = false;
 
             const cleanup = () => {
@@ -346,7 +347,7 @@ class TextInputCapture {
                     throw new Error('Invariant violation: capturer should not be undefined');
                 }
 
-                capturer.release();
+                capturer.session.release();
                 this.#_promiseWR = undefined;
             }
 
@@ -366,7 +367,7 @@ class TextInputCapture {
                 cleanup();
             }
 
-            capturer = new KeyInputSession(async (key) => {
+            capturer.on('input', async (key) => {
                 switch (key.type) {
                     case 'character': {
                         this.#_input.append(key.value);
@@ -419,7 +420,7 @@ class TextInputCapture {
                         break;
                     }
                 }
-            });
+            })
 
             return { capturer, resolve, reject };
         },
@@ -485,7 +486,7 @@ class TextInputCapture {
             // Ready to receive input
             this.#_helpers.resetTimeout();
 
-            void capturer.acquire();
+            void capturer.session.acquire();
         } catch (error) {
             reject(error);
         }

@@ -1,0 +1,1 @@
+export { ZexiTerminalInteractionsCore } from './terminal.interactions.core';

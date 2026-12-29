@@ -56,6 +56,7 @@ Interactive input, dynamic entries, and screen operations are asynchronous and d
   * [Password Input](#password-input)
   * [Input Validation](#input-validation)
   * [Confirmation Prompts](#confirmation-prompts)
+  * [Selecting Choices](#selecting-choices)
   * [Timeouts and Cancellation](#timeouts-and-cancellation)
   * [Clearing the Terminal](#clearing-the-terminal)
   * [Creating Isolated Terminal Instances](#creating-isolated-terminal-instances)
@@ -372,7 +373,7 @@ Some applications, however, need output that changes over time.
 Zexi provides dynamic terminal entries for this purpose.
 
 ```ts
-const entry = await terminal.createEntry({
+const entry = await terminal.interactions.createEntry({
     value: 'Loading...'
 });
 ```
@@ -406,7 +407,7 @@ Dynamic entries are useful for:
 Entries can also use templates:
 
 ```ts
-const entry = await terminal.createEntry({
+const entry = await terminal.interactions.createEntry({
     template: 'Progress: ${value}%',
     params: {
         value: 0
@@ -429,7 +430,7 @@ This allows an application to maintain a persistent terminal region while changi
 Dynamic entries can optionally emit log events:
 
 ```ts
-const entry = await terminal.createEntry(
+const entry = await terminal.interactions.createEntry(
     {
         value: 'Server started.'
     },
@@ -446,10 +447,10 @@ This separates dynamic screen output from structured logging while still allowin
 
 ## Interactive Prompts
 
-Zexi provides interactive prompts through `terminal.prompt()`.
+Zexi provides interactive prompts through `terminal.interactions.prompt()`.
 
 ```ts
-const name = await terminal.prompt({
+const name = await terminal.interactions.prompt({
     message: 'Name: '
 });
 
@@ -466,7 +467,7 @@ The returned value is either:
 An empty string is a valid submitted value:
 
 ```ts
-const value = await terminal.prompt({
+const value = await terminal.interactions.prompt({
     message: 'Value: '
 });
 
@@ -488,7 +489,7 @@ Prompt input can be configured for different privacy modes.
 ### Visible Input
 
 ```ts
-const username = await terminal.prompt({
+const username = await terminal.interactions.prompt({
     message: 'Username: ',
     privacy: 'visible'
 });
@@ -497,7 +498,7 @@ const username = await terminal.prompt({
 ### Password Input
 
 ```ts
-const password = await terminal.prompt({
+const password = await terminal.interactions.prompt({
     message: 'Password: ',
     privacy: 'password'
 });
@@ -508,7 +509,7 @@ With password privacy, each entered character is displayed as `*`.
 ### Hidden Input
 
 ```ts
-const secret = await terminal.prompt({
+const secret = await terminal.interactions.prompt({
     message: 'Secret: ',
     privacy: 'hidden'
 });
@@ -523,7 +524,7 @@ The actual returned value is unaffected by the privacy mode.
 Prompt input can be validated before it is accepted.
 
 ```ts
-const port = await terminal.prompt({
+const port = await terminal.interactions.prompt({
     message: 'Port: ',
     onCustomValidation: (value, reject) => {
         const number = Number(value);
@@ -540,7 +541,7 @@ When validation fails, Zexi clears the current input and displays the validation
 Validation callbacks can also be asynchronous:
 
 ```ts
-const username = await terminal.prompt({
+const username = await terminal.interactions.prompt({
     message: 'Username: ',
     onCustomValidation: async (value, reject) => {
         if (value.length < 3) {
@@ -563,43 +564,53 @@ While asynchronous validation is running, further input is temporarily disabled.
 
 ## Confirmation Prompts
 
-Applications can request explicit confirmation using `confirm()`:
+Use `terminal.interactions.confirm()` to present a choice between No and Yes.
 
 ```ts
-const confirmed = await terminal.confirm('Continue with the operation?');
+const confirmed = await terminal.interactions.confirm('Continue with the operation?');
 
 if (confirmed === true) {
     await performOperation();
 }
 ```
 
-By default, the confirmation uses:
+The result is `true` for confirmation, `false` for cancellation by choice, and
+`null` for Ctrl+C. Escape is ignored by default. With
+`escapeBehavior: 'cancel'`, Escape returns the action configured by
+`choices.default` (`'cancel'` by default). A configured timeout rejects the promise.
 
-```text
-Continue with the operation? [y/N]:
-```
-
-A positive default can be selected:
+For a conventional inline yes/no prompt, use `confirmInline()`.
 
 ```ts
-const confirmed = await terminal.confirm('Continue with the installation?', {
+const confirmed = await terminal.interactions.confirmInline('Continue?', {
     default: true
 });
 ```
 
-This produces:
+The inline default is negative unless `default: true` is supplied.
 
-```text
-Continue with the installation? [Y/n]:
+## Selecting Choices
+
+Use `select()` for a navigable list. Choices can be strings or records with
+an optional identifier and initial highlight.
+
+```ts
+const result = await terminal.interactions.select({
+    message: 'Choose a target',
+    choices: [
+        { id: 'dev', label: 'Development', isDefault: true },
+        { id: 'prod', label: 'Production' }
+    ]
+});
+
+if (result.status === 'success') {
+    terminal.info(result.selected[0].id);
+}
 ```
 
-Pressing Enter accepts the default action.
-
-The result can be:
-
-* `true` — the action was accepted.
-* `false` — the action was rejected.
-* `null` — the confirmation was cancelled or timed out.
+Use `behavior: 'multi'` for multiple selections and `alignment: 'horizontal'`
+for horizontal navigation. Cancellation returns a `cancelled` status with a
+`soft` or `hard` type. A timeout rejects the promise.
 
 ---
 
@@ -608,7 +619,7 @@ The result can be:
 Interactive operations can optionally expire after a period of inactivity.
 
 ```ts
-const value = await terminal.prompt({
+const value = await terminal.interactions.prompt({
     message: 'Enter your name: ',
     timeoutAfter: 30_000
 });
@@ -623,7 +634,7 @@ Interactive operations can also be cancelled with `Ctrl+C`.
 For prompts, the `Escape` key can be configured independently:
 
 ```ts
-const value = await terminal.prompt({
+const value = await terminal.interactions.prompt({
     message: 'Enter a value: ',
     escapeBehavior: 'reset'
 });

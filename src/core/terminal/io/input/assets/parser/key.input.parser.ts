@@ -278,7 +278,7 @@ class KeyInputParser {
 
             return new Promise(resolve => {
                 const timer = setTimeout(() => {
-                    const index = this.#_characterWaiters.indexOf(resolve);
+                    const index = this.#_characterWaiters.indexOf(waiter);
 
                     if (index !== -1) {
                         this.#_characterWaiters.splice(index, 1);
@@ -287,10 +287,12 @@ class KeyInputParser {
                     resolve(undefined);
                 }, timeout);
 
-                this.#_characterWaiters.push(value => {
+                const waiter = (value: string | undefined) => {
                     clearTimeout(timer);
                     resolve(value);
-                });
+                };
+
+                this.#_characterWaiters.push(waiter);
             });
         },
 

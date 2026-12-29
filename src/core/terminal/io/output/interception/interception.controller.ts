@@ -99,14 +99,25 @@ export class ProcessStdInterception {
     #_install() {
         if (this.#_flags.installed) { return; }
 
-        const { output, error } = terminalStreams
+        if (
+            !terminalStreams.hasCapturedMethod('stdout', 'write') ||
+            !terminalStreams.hasCapturedMethod('stderr', 'write')
+        ) {
+            throw new Error('Cannot install interception before capturing stdout and stderr writers.');
+        }
+
+        const { output, error } = terminalStreams;
         output.write = interceptors.stdoutWrite;
         error.write = interceptors.stderrWrite;
 
-        output.cursorTo = error.cursorTo = interceptors.cursorTo;
-        output.clearLine = error.clearLine = interceptors.clearLine;
-        output.clearScreenDown = error.clearScreenDown = interceptors.clearScreenDown;
-        output.moveCursor = error.moveCursor = interceptors.moveCursor;
+        if (terminalStreams.hasCapturedMethod('stdout', 'cursorTo')) { output.cursorTo = interceptors.cursorTo; }
+        if (terminalStreams.hasCapturedMethod('stderr', 'cursorTo')) { error.cursorTo = interceptors.cursorTo; }
+        if (terminalStreams.hasCapturedMethod('stdout', 'clearLine')) { output.clearLine = interceptors.clearLine; }
+        if (terminalStreams.hasCapturedMethod('stderr', 'clearLine')) { error.clearLine = interceptors.clearLine; }
+        if (terminalStreams.hasCapturedMethod('stdout', 'clearScreenDown')) { output.clearScreenDown = interceptors.clearScreenDown; }
+        if (terminalStreams.hasCapturedMethod('stderr', 'clearScreenDown')) { error.clearScreenDown = interceptors.clearScreenDown; }
+        if (terminalStreams.hasCapturedMethod('stdout', 'moveCursor')) { output.moveCursor = interceptors.moveCursor; }
+        if (terminalStreams.hasCapturedMethod('stderr', 'moveCursor')) { error.moveCursor = interceptors.moveCursor; }
 
         globalThis.console = new Console({
             stdout: output,
@@ -178,30 +189,28 @@ export class ProcessStdInterception {
      * @since 1.0.0
      */
     #_enable() {
-        try {
-            if (this.#_flags.intercepting) { return; }
+        if (this.#_flags.intercepting) { return; }
 
-            this.#_drainHandler = atomix.utils.once(async (signal: string) => {
-                const ct = ZexiTerminalControllerInstance;
-                await ct.queue.untilComplete();
+        this.#_install();
 
-                const code = (() => {
-                    switch (signal) {
-                        case 'SIGINT': return 130;
-                        case 'SIGTERM': return 143;
-                        default: return 1;
-                    }
-                })();
+        this.#_drainHandler = atomix.utils.once(async (signal: string) => {
+            const ct = ZexiTerminalControllerInstance;
+            await ct.queue.untilComplete();
 
-                process.exit(code);
-            });
+            const code = (() => {
+                switch (signal) {
+                    case 'SIGINT': return 130;
+                    case 'SIGTERM': return 143;
+                    default: return 1;
+                }
+            })();
 
-            process.on('SIGINT', this.#_drainHandler);
-            process.on('SIGTERM', this.#_drainHandler);
-        } finally {
-            this.#_install();
-            this.#_flags.intercepting = true;
-        }
+            process.exit(code);
+        });
+
+        process.on('SIGINT', this.#_drainHandler);
+        process.on('SIGTERM', this.#_drainHandler);
+        this.#_flags.intercepting = true;
     }
 
     /**

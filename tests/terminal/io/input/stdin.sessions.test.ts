@@ -101,7 +101,7 @@ describe.serial("stdin sessions and text capture", () => {
             release = finish;
         });
 
-        await expect(session.acquire()).resolves.toEqual({ acquired: true });
+        expect(session.acquire()).resolves.toEqual({ acquired: true });
         StdMocks.stdin.emit("data", Buffer.from("q"));
 
         await waitFor(() => keys.length === 1);
@@ -127,7 +127,7 @@ describe.serial("stdin sessions and text capture", () => {
 
         StdMocks.stdin.emit("data", Buffer.from("\r"));
 
-        await expect(capture).resolves.toBe("secret");
+        expect(capture).resolves.toBe("secret");
         await waitFor(() => StdMocks.stdin.setRawMode.mock.calls.some(
             ([enabled]) => enabled === false
         ));

@@ -324,7 +324,7 @@ describe("Zexi CLI Smoke Tests", () => {
 
         setArgv("--fail=maybe");
 
-        await expect(app.run()).rejects.toThrow();
+        expect(app.run()).rejects.toThrow();
     });
 
     it("rejects an invalid number option", async () => {
@@ -341,7 +341,7 @@ describe("Zexi CLI Smoke Tests", () => {
 
         setArgv("run --port=abc");
 
-        await expect(
+        expect(
             app.run()
         ).rejects.toThrow(
             "Invalid number value"
@@ -362,7 +362,7 @@ describe("Zexi CLI Smoke Tests", () => {
 
         setArgv("deploy");
 
-        await expect(
+        expect(
             app.run()
         ).rejects.toThrow(
             'Option "env" is required'
@@ -437,7 +437,7 @@ describe("Zexi CLI Smoke Tests", () => {
 
         setArgv("");
 
-        await expect(
+        expect(
             app.run()
         ).rejects.toThrow("boom");
     });

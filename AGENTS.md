@@ -755,32 +755,6 @@ await app.run();
 
 Do not attempt to modify finalized commands during execution.
 
-The internal `_internal` API exists for Zexi's own infrastructure and should not be used by normal application code.
-
----
-
-# Internal Command API
-
-Zexi command objects expose an `_internal` property.
-
-This property is intended for Zexi's internal infrastructure.
-
-It includes operations such as:
-
-```ts
-_internal.accessCMD(...)
-_internal.finalize(...)
-_internal.isFinalized()
-```
-
-These operations are protected by Zexi's internal authorization mechanism.
-
-Application code should not use `_internal`.
-
-Do not use `_internal` to bypass command lifecycle rules.
-
-Do not import or access the underlying `CLICommand` implementation merely to perform operations already supported by the public API.
-
 ---
 
 # Dynamic `--help` Behavior
@@ -998,7 +972,7 @@ Use Zexi prompts when the CLI needs to ask the user for a value.
 Pass prompt configuration as an options object:
 
 ```ts
-const name = await zexi.terminal.prompt({
+const name = await zexi.terminal.interactions.prompt({
     message: "What is your name?"
 });
 
@@ -1050,21 +1024,39 @@ write cursor-control escape sequences or manipulate the managed screen.
 
 ---
 
-# Confirms
+# Confirmations and Selections
 
-Zexi also supports confirmation prompts.
-
-Use confirms when the CLI needs an explicit yes/no decision.
-
-Conceptually:
+Use `zexi.terminal.interactions.confirm()` for a choice-based confirmation.
 
 ```ts
-const confirmed = await zexi.terminal.confirm("Are you sure?");
+const confirmed = await zexi.terminal.interactions.confirm("Are you sure?");
 ```
 
-Use the actual method signature exposed by the installed Zexi version.
+It resolves to `true` or `false` for the submitted choice and `null` for
+Ctrl+C. Escape is ignored by default. With `escapeBehavior: 'cancel'`, Escape
+uses `choices.default` (`'cancel'` by default). A timeout rejects the promise.
 
-Do not manually implement confirmation input using `readline` when Zexi's terminal API provides the required behavior.
+Use `confirmInline()` for an inline yes/no prompt with an optional boolean
+`default`. Use `select()` for a list of choices.
+
+```ts
+const result = await zexi.terminal.interactions.select({
+    message: 'Choose a target',
+    choices: [{ id: 'dev', label: 'Development' }, 'Production']
+});
+
+if (result.status === 'success') {
+    zexi.terminal.info(result.selected);
+}
+```
+
+Selection supports `behavior: 'multi'` and `alignment: 'horizontal'`.
+Cancellation returns a `cancelled` status with a `soft` or `hard` type.
+Timeouts reject the promise. Await interactions and handle cancellation and
+rejection where appropriate.
+
+Do not manually implement confirmation input using `readline` when Zexi's
+terminal API provides the required behavior.
 
 ---
 
@@ -1633,7 +1625,7 @@ zexi.styler
 
 For interactive input, use Zexi's prompt/confirm APIs.
 
-For dynamic output, use Zexi's dynamic terminal entries.
+For dynamic output, use `zexi.terminal.interactions.createEntry()`.
 
 For observing output/events, use:
 
@@ -1672,15 +1664,7 @@ If an exact Zexi method or signature is unknown, inspect the installed package d
 
 # Do Not Use Internal APIs
 
-Do not build application code around:
-
-```ts
-_internal
-```
-
-or internal command/controller classes.
-
-Internal APIs exist for Zexi's implementation.
+Do not build application code around internal command or controller classes.
 
 Application code should use:
 
@@ -1991,7 +1975,7 @@ When working with Zexi, remember these core rules:
 19. An action does not have to return a value.
 20. Commands are finalized before execution.
 21. Do not mutate finalized commands.
-22. Do not use `_internal` APIs in application code.
+22. Use public command APIs and avoid importing implementation classes.
 23. Every registered command automatically has `--help` and `-h`.
 24. Zexi help is dynamically generated from the finalized command tree.
 25. Help reflects commands, subcommands, options, aliases, and descriptions.
