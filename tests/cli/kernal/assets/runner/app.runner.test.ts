@@ -77,7 +77,7 @@ describe("AppRunner", () => {
 
             const runner = createRunner(app);
 
-            expect(runner.run()).resolves.toBe("build-result");
+            await expect(runner.run()).resolves.toBe("build-result");
         });
 
         it("resets the running state after successful execution", async () => {
@@ -111,7 +111,7 @@ describe("AppRunner", () => {
 
             const runner = createRunner(app);
 
-            expect(runner.run()).rejects.toBeInstanceOf(CLIRuntimeError);
+            await expect(runner.run()).rejects.toBeInstanceOf(CLIRuntimeError);
             expect(runner.running).toBe(false);
         });
 
@@ -155,7 +155,7 @@ describe("AppRunner", () => {
 
             const runner = createRunner(app);
 
-            expect(runner.run()).rejects.toBe(failure);
+            await expect(runner.run()).rejects.toBe(failure);
             expect(runner.running).toBe(false);
         });
 
@@ -175,7 +175,7 @@ describe("AppRunner", () => {
 
             const runner = createRunner(app);
 
-            expect(runner.run()).rejects.toBe(failure);
+            await expect(runner.run()).rejects.toBe(failure);
             expect(runner.running).toBe(false);
         });
 
@@ -195,7 +195,7 @@ describe("AppRunner", () => {
 
             const runner = createRunner(app);
 
-            expect(runner.run()).rejects.toBe(failure);
+            await expect(runner.run()).rejects.toBe(failure);
             expect(runner.running).toBe(false);
         });
 
@@ -216,7 +216,7 @@ describe("AppRunner", () => {
 
             const runner = createRunner(app);
 
-            expect(runner.run()).rejects.toBe(failure);
+            await expect(runner.run()).rejects.toBe(failure);
 
             expect(action).not.toHaveBeenCalled();
         });
@@ -244,7 +244,7 @@ describe("AppRunner", () => {
 
             const runner = createRunner(app);
 
-            expect(runner.run()).rejects.toBe(failure);
+            await expect(runner.run()).rejects.toBe(failure);
 
             expect(events).toEqual(["seen:root", "seen:build"]);
         });
@@ -611,7 +611,7 @@ describe("AppRunner", () => {
 
             const runner = createRunner(app);
 
-            expect(runner.run()).resolves.toBe("delegated-result");
+            await expect(runner.run()).resolves.toBe("delegated-result");
             expect(runner.running).toBe(false);
         });
 
@@ -627,7 +627,7 @@ describe("AppRunner", () => {
             const app = zexi.cli.createApp("root").proxy(proxiedApp);
             const runner = createRunner(app);
 
-            expect(runner.run()).resolves.toBeUndefined();
+            await expect(runner.run()).resolves.toBeUndefined();
 
             expect(events).toEqual([
                 "run:delegated",
@@ -650,7 +650,7 @@ describe("AppRunner", () => {
 
             const runner = createRunner(app);
 
-            expect(runner.run()).resolves.toBeUndefined();
+            await expect(runner.run()).resolves.toBeUndefined();
 
             expect(events).toEqual([
                 "run:root",
