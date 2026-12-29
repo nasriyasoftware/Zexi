@@ -2,7 +2,7 @@ import atomix from "@nasriya/atomix";
 import TerminalCell from "../../../screen/tom/cells/terminal.cell";
 import consoleStyler from "../../../styling/styler";
 import TerminalFeature from "../../core/feature";
-import ZexiPromise from "@/core/shared/utils/zexi.promise";
+import ZexiPromise from "../../../../shared/utils/zexi.promise";
 import TerminalSelectionCore from "../../core/selection/terminal.selection.core";
 import type { ZexiTerminalInteractionsCore } from "../../core/interactions/terminal.interactions.core";
 import type { TerminalSelectionCancellationType } from "../../core/selection";

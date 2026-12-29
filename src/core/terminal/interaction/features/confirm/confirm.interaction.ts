@@ -1,5 +1,5 @@
 import atomix from "@nasriya/atomix";
-import consoleStyler from "@/core/terminal/styling/styler";
+import consoleStyler from '../../../styling/styler';
 import { SelectionFeature } from "../selection";
 import { ZexiTerminalInteractionsCore } from "../../core/interactions";
 import type { TerminalConfirmOptions } from "./types";
