@@ -1,6 +1,6 @@
 {
-  "lockfileVersion": 1,
-  "configVersion": 0,
+  "lockfileVersion": 2,
+  "configVersion": 1,
   "workspaces": {
     "": {
       "name": "@nasriya/zexi",
@@ -14,9 +14,9 @@
     },
   },
   "packages": {
-    "@nasriya/atomix": ["@nasriya/atomix@1.0.27", "https://registry.nasriya.net/@nasriya/atomix/-/atomix-1.0.27.tgz", { "dependencies": { "@nasriya/uuidx": "^1.0.3" } }, "sha512-gUfBamnc3VFBGipOSfz6Hl+JK003pnIpGbY51mxdPoi/xoLxVw836WMvrTH6U9yKxSIFqvbajiyEmXUgNZ0Uhw=="],
+    "@nasriya/atomix": ["@nasriya/atomix@1.0.27", "", { "dependencies": { "@nasriya/uuidx": "^1.0.3" } }, "sha512-gUfBamnc3VFBGipOSfz6Hl+JK003pnIpGbY51mxdPoi/xoLxVw836WMvrTH6U9yKxSIFqvbajiyEmXUgNZ0Uhw=="],
 
-    "@nasriya/uuidx": ["@nasriya/uuidx@1.0.3", "https://registry.nasriya.net/@nasriya/uuidx/-/uuidx-1.0.3.tgz", {}, "sha512-sVw5/R9Gq3eaAkKTmCJ5UbV8vhh+r6auW2xFBZ+xKRx40CBcVNvxRcb2I+n5dP7osMeX5/fY9EgT5mcOCzZGQQ=="],
+    "@nasriya/uuidx": ["@nasriya/uuidx@1.0.3", "", {}, "sha512-sVw5/R9Gq3eaAkKTmCJ5UbV8vhh+r6auW2xFBZ+xKRx40CBcVNvxRcb2I+n5dP7osMeX5/fY9EgT5mcOCzZGQQ=="],
 
     "@types/bun": ["@types/bun@1.5.0", "", { "dependencies": { "bun-types": "1.5.0" } }, "sha512-0M9ZFP/obsQnRCvch2JAtu4i4NOCs3Joij6C/vIeAnAql2Af90NZbgrFIOY/5KCZPQ0ModYyEfF6iCD95zsawQ=="],
 
@@ -24,6 +24,6 @@
 
     "bun-types": ["bun-types@1.5.0", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w=="],
 
-    "undici-types": ["undici-types@8.9.0", "https://registry.nasriya.net/undici-types/-/undici-types-8.9.0.tgz", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
+    "undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
   }
 }
