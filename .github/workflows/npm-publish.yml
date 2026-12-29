@@ -1,0 +1,96 @@
+name: Publish package to npm
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Test, build and publish
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out release
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: Validate release version
+        id: release
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+          if (process.env.RELEASE_TAG.replace(/^v/, '') !== version) {
+            throw new Error(`Release tag does not match package version ${version}`);
+          }
+          const prerelease = version.split('-')[1];
+          const tag = prerelease ? prerelease.split('.')[0] : 'latest';
+          if (!['latest', 'alpha', 'beta', 'rc'].includes(tag)) {
+            throw new Error(`Unsupported npm dist-tag: ${tag}`);
+          }
+          appendFileSync(process.env.GITHUB_OUTPUT, `tag=${tag}\n`);
+          NODE
+
+      - name: Install dependencies
+        run: bun ci
+
+      - name: Install TypeScript compiler
+        run: npm install --global typescript@6.0.2
+
+      - name: Run tests
+        run: bun run test
+
+      - name: Build package
+        run: bun run build
+
+      - name: Verify npm package contents
+        run: |
+          npm pack --dry-run --json > "$RUNNER_TEMP/pack.json"
+          node --input-type=module <<'NODE'
+          import { readFileSync, readdirSync, statSync } from 'node:fs';
+          import { join, relative, sep } from 'node:path';
+          const [pack] = JSON.parse(readFileSync(`${process.env.RUNNER_TEMP}/pack.json`, 'utf8'));
+          const files = new Set(pack.files.map(file => file.path));
+          const required = ['dist/esm/index.js', 'dist/cjs/index.js', 'dist/@types/index.d.ts', 'skills/zexi/SKILL.md'];
+          function collect(dir) {
+            for (const name of readdirSync(dir)) {
+              const path = join(dir, name);
+              if (statSync(path).isDirectory()) collect(path);
+              else required.push(relative('.', path).split(sep).join('/'));
+            }
+          }
+          collect('skills/zexi');
+          const missing = required.filter(path => !files.has(path));
+          if (missing.length) throw new Error(`Missing package files: ${missing.join(', ')}`);
+          NODE
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-dist
+          path: dist/
+          if-no-files-found: error
+
+      - name: Publish to npm
+        env:
+          NPM_DIST_TAG: ${{ steps.release.outputs.tag }}
+        run: npm publish --access public --tag "$NPM_DIST_TAG"
