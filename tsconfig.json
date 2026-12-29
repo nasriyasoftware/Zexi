@@ -10,7 +10,6 @@
         "useUnknownInCatchVariables": true,
         "resolveJsonModule": true,
         "isolatedModules": true,
-        "esModuleInterop": true,
         "forceConsistentCasingInFileNames": true,
         "declaration": false,
         "types": [
