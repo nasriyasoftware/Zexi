@@ -1,5 +1,9 @@
 # Zexi AI Agent Guide
 
+For application development with the published package, consult the reusable
+[Zexi usage skill](skills/zexi/SKILL.md) and its linked API examples. The skill
+is also included in the npm package for use in consumer projects.
+
 ## Purpose
 
 Zexi is a TypeScript library for building command-line applications.

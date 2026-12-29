@@ -1156,6 +1156,34 @@ This architecture allows Zexi CLI applications to be composed from reusable comm
 
 ---
 
+## Agent Skills
+
+Zexi includes a reusable [Agent Skill](https://agentskills.io/) in
+`skills/zexi/` covering the public CLI, terminal, and styling APIs.
+Agents that support the Agent Skills format can use the same skill files.
+Discovery and invocation depend on the agent.
+
+After installing Zexi, copy `node_modules/@nasriya/zexi/skills/zexi/` into
+the appropriate project directory, keeping `SKILL.md` and `references/` together.
+
+| Agent | Project location |
+| --- | --- |
+| [Codex](https://learn.chatgpt.com/docs/build-skills) | `.agents/skills/zexi/` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/zexi/` |
+| [Cursor](https://cursor.com/docs/context/skills) | `.cursor/skills/zexi/` |
+
+For example, to install for Codex from the project root in PowerShell
+
+```powershell
+New-Item -ItemType Directory -Force .agents/skills | Out-Null
+Copy-Item -Recurse node_modules/@nasriya/zexi/skills/zexi .agents/skills/
+```
+
+Use the directory in the table for your agent. Refresh the copied skill when
+upgrading Zexi. Other compatible agents may use different discovery locations.
+
+---
+
 ## License
 
 Zexi is licensed under the **Nasriya Personal & Commercial License (NPCL), version 2.0**.
