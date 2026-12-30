@@ -35,6 +35,22 @@ describe("EntryLinesController", () => {
         expect(lines.map(line => line.text)).toEqual([""]);
     });
 
+    it("keeps ANSI sequences intact and restores styling across rows", () => {
+        const controller = new EntryLinesController(Symbol(), 1);
+        controller.update("\x1b[31mabcdef\x1b[0m");
+        expect(controller.lines.map(line => line.text)).toEqual([
+            "\x1b[31mabc\x1b[0m", "\x1b[31mdef\x1b[0m"
+        ]);
+        expect(controller.lines.map(line => line.width)).toEqual([3, 3]);
+    });
+
+    it("wraps by columns without splitting graphemes", () => {
+        const controller = new EntryLinesController(Symbol(), 1);
+        controller.update("a中😀e\u0301");
+        expect(controller.lines.map(line => line.text)).toEqual(["a中", "😀e\u0301"]);
+        expect(controller.lines.map(line => line.width)).toEqual([3, 3]);
+    });
+
     it("uses the latest width on each update", () => {
         const controller = new EntryLinesController(Symbol(), 1);
         controller.update("abcdef");

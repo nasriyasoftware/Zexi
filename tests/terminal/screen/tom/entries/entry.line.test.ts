@@ -10,10 +10,12 @@ describe("EntryLine", () => {
         expect(line.width).toBe(5);
     });
 
-    it("caches the code-unit width estimate", () => {
+    it("measures visible terminal columns", () => {
         expect(new EntryLine(Symbol(), { text: "", number: 1 }).width).toBe(0);
-        expect(new EntryLine(Symbol(), { text: "aé中", number: 1 }).width).toBe(6);
-        expect(new EntryLine(Symbol(), { text: "😀", number: 1 }).width).toBe(6);
+        expect(new EntryLine(Symbol(), { text: "aé中", number: 1 }).width).toBe(4);
+        expect(new EntryLine(Symbol(), { text: "😀", number: 1 }).width).toBe(2);
+        expect(new EntryLine(Symbol(), { text: "e\u0301", number: 1 }).width).toBe(1);
+        expect(new EntryLine(Symbol(), { text: "\x1b[31m中😀\x1b[0m", number: 1 }).width).toBe(4);
         expect(new EntryLine(Symbol(), { text: "\x1b[31mabc\x1b[0m", number: 1 }).width).toBe(3);
     });
 

@@ -1,4 +1,4 @@
-import consoleStyler from "../../../styling/styler";
+import { terminalTextWidth } from "./terminal.text";
 
 /**
  * One wrapped line in the terminal object model's logical screen sequence.
@@ -23,23 +23,9 @@ import consoleStyler from "../../../styling/styler";
  * 🔷 WIDTH ESTIMATE
  * ---------------------------------------------------------------------
  *
- * Width is computed once from the initial text. The loop count uses the
- * length of the ANSI-stripped text, but each width lookup reads the code unit
- * at the same index from the original text. Consequently, an ANSI sequence
- * before visible characters can cause the cached width to be based on escape
- * sequence characters rather than the visible characters. For ASCII-only
- * content this can accidentally produce the same count, because both the
- * escape characters and visible characters contribute one unit; styled
- * content containing non-ASCII characters can receive an incorrect estimate.
- * This is a current implementation limitation for styled values.
- *
- * Each lookup adds 1, 2, or 3 according to the code unit's numeric value. The
- * 4-unit branch is unreachable for `charCodeAt()` results, which are at most
- * `0xFFFF`. A supplementary Unicode character is represented by two
- * surrogate code units and therefore contributes twice. Even without the
- * ANSI indexing limitation, this is a code-unit heuristic rather than
- * terminal display columns: it does not account for wide glyphs, combining
- * marks, or grapheme clusters.
+ * Width is computed once in visible terminal columns, ignoring ANSI
+ * sequences and estimating Unicode grapheme widths. Entry wrapping uses
+ * the same measurement rules.
  *
  * @internal This is an implementation record used by TOM and is not public API.
  * @since 1.0.0
@@ -70,10 +56,8 @@ class EntryLine {
     /**
      * Cached width estimate calculated for the line's initial text.
      *
-     * The current calculation iterates over ANSI-stripped text but reads
-     * code units from the original string at matching indexes. Styled prefixes
-     * can therefore make the estimate inaccurate. The value is retained for
-     * cursor placement and is not recomputed when the line number changes.
+     * The value is retained for cursor placement and is not recomputed
+     * when the line number changes.
      *
      * @internal
      * @since 1.0.0
@@ -110,24 +94,8 @@ class EntryLine {
     constructor(entryId: symbol, meta: { text: string, number: number }) {
         this.#_entryId = entryId;
         this.#_number = meta.number;
-        const text = this.#_text = meta.text;
-        const visibleText = consoleStyler.strip(text);
-
-        let width = 0;
-        for (let i = 0; i < visibleText.length; i++) {
-            const charCode = text.charCodeAt(i);
-            if (charCode <= 0x7F) {
-                width += 1;
-            } else if (charCode <= 0x7FF) {
-                width += 2;
-            } else if (charCode <= 0xFFFF) {
-                width += 3;
-            } else {
-                width += 4;
-            }
-        }
-
-        this.#_width = width;
+        this.#_text = meta.text;
+        this.#_width = terminalTextWidth(meta.text);
     }
 
     /**

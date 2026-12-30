@@ -1,5 +1,6 @@
 import terminalIO from "../../../io";
 import EntryLine from "./entry.line";
+import { wrapTerminalText } from "./terminal.text";
 
 /**
  * Converts an entry's complete string value into width-constrained line records.
@@ -16,15 +17,9 @@ import EntryLine from "./entry.line";
  * 🔷 WRAPPING MODEL
  * ---------------------------------------------------------------------
  *
- * Wrapping is based on JavaScript string length and `slice()` indices, which
- * count UTF-16 code units. It does not seek word boundaries or account for
- * terminal display columns, ANSI escape sequences, grapheme clusters, wide
- * glyphs, or combining marks. A newline creates a new segment; `\r` is not
- * removed or interpreted specially.
- *
- * The parser assumes terminal I/O reports a positive width. Its loop advances
- * by the supplied width when slicing a long segment, so a zero width is not a
- * supported input.
+ * Wrapping uses visible terminal columns, preserving ANSI sequences and
+ * graphemes. SGR styling is restored on each independently rendered row.
+ * Newlines create new rows, and the minimum wrapping width is one column.
  *
  * @internal This controller is an implementation detail of the screen model.
  * @since 1.0.0
@@ -65,7 +60,7 @@ class EntryLinesController {
     #_startsAt: number;
 
     /**
-     * Splits newline-separated content and slices each segment to `width` units.
+     * Wraps content into rows using visible terminal columns.
      *
      * Empty segments are preserved as empty lines, including the single empty
      * segment produced by empty content and segments created by leading,
@@ -76,8 +71,7 @@ class EntryLinesController {
      * operations.
      *
      * @param content - Complete content to parse.
-     * @param width - Maximum number of JavaScript UTF-16 code units in each
-     * chunk. Must be positive when any segment is longer than zero.
+     * @param width - Available terminal columns.
      *
      * @internal
      * @since 1.0.0
@@ -85,18 +79,7 @@ class EntryLinesController {
     #_parse(content: string, width: number) {
         this.lines.length = 0;
 
-        for (const line of content.split('\n')) {
-            if (line.length <= width) {
-                this.#_addLine(line);
-                continue;
-            }
-
-            let offset = 0;
-            while (offset < line.length) {
-                this.#_addLine(line.slice(offset, offset + width));
-                offset += width;
-            }
-        }
+        for (const line of wrapTerminalText(content, width)) this.#_addLine(line);
     }
 
     /**
