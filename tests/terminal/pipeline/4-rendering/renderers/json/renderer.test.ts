@@ -373,6 +373,17 @@ describe("JSONRenderer - pretty inline layout", () => {
 /* ------------------------------------------------------------------ */
 
 describe("JSONRenderer - pretty block layout", () => {
+    it("renders synthetic envelopes as blocks even when their values are short", () => {
+        for (const value of [123n, Symbol("x"), new Uint8Array([1]), /x/g]) {
+            for (const input of [value, { value }, [value]]) {
+                const pretty = render(input, { mode: "pretty", maxWidth: 200 });
+                expect(pretty).toMatch(/\{\n\s*"\$codec":/);
+                expect(JSON.parse(pretty)).toEqual(JSON.parse(render(input)));
+                expect(render(input)).not.toContain("\n");
+            }
+        }
+    });
+
     it("breaks objects that exceed max width", () => {
         expect(
             render(

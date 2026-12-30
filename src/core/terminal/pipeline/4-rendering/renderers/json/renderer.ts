@@ -297,6 +297,34 @@ class JSONRenderer {
     }
 
     /**
+     * Prepares the current scope for a structured envelope.
+     *
+     * In pretty mode, an envelope may replace a primitive inside a group
+     * that was already laid out inline. If the parent is inline, the helper
+     * requests a block-layout retry so the enclosing group can be rendered
+     * again before the envelope tokens are injected.
+     *
+     * Once the scope is ready, its layout is set to block. Compact mode does
+     * not perform the inline retry.
+     *
+     * @returns `true` if the caller can inject the envelope tokens, or
+     * `false` if rendering must continue after the group is retried.
+     *
+     * @internal
+     * @since 1.0.5
+     */
+    #_prepareEnvelopeLayout() {
+        if (!this.#_ctx.scopes.isRoot && this.#_helpers.getLayout({ ofParent: true }) === 'inline') {
+            this.#_helpers.resolvePrimitiveOverflow();
+            return false;
+        }
+
+        this.#_ctx.data.set(keys.RENDERING_LAYOUT, 'block', { overwrite: true });
+
+        return true;
+    }
+
+    /**
      * Internal rendering loop that consumes the token stream.
      *
      * ---------------------------------------------------------------------
@@ -517,9 +545,13 @@ class JSONRenderer {
                         }
 
                         case 'bigint': {
+                            if (!this.#_prepareEnvelopeLayout()) { continue rendering }
+
                             const envelope = new DataEnvelope('bigint', { value: String(token.value) });
                             const result = envelope.tokenize(JSONTokenizer);
-                            if (this.#_flags.ansiEnabled) this.#_helpers.highlightEnvelope(result.tokens);
+
+                            if (this.#_flags.ansiEnabled) { this.#_helpers.highlightEnvelope(result.tokens) }
+
                             this.#_ctx.tokens.inject(result.tokens);
                             continue rendering;
                         }
@@ -586,17 +618,23 @@ class JSONRenderer {
                         }
 
                         case 'symbol': {
+                            if (!this.#_prepareEnvelopeLayout()) { continue rendering }
+
                             const value = token.value as symbol;
                             const wellKnown = Object.getOwnPropertyNames(Symbol).find(
                                 key => (Symbol as unknown as Record<string, unknown>)[key] === value
                             ) ?? null;
+
                             const envelope = new DataEnvelope('symbol', {
                                 description: value.description ?? null,
                                 globalKey: Symbol.keyFor(value) ?? null,
                                 wellKnown
                             });
+
                             const result = envelope.tokenize(JSONTokenizer);
-                            if (this.#_flags.ansiEnabled) this.#_helpers.highlightEnvelope(result.tokens);
+
+                            if (this.#_flags.ansiEnabled) { this.#_helpers.highlightEnvelope(result.tokens) }
+
                             this.#_ctx.tokens.inject(result.tokens);
                             continue rendering;
                         }
@@ -726,10 +764,13 @@ class JSONRenderer {
                 }
 
                 case 'typedarray': {
-                    this.#_ctx.data.set(keys.RENDERING_LAYOUT, 'block', { overwrite: true });
+                    if (!this.#_prepareEnvelopeLayout()) { continue rendering }
+
                     const envelope = new DataEnvelope('typedarray', token.value);
                     const result = envelope.tokenize(JSONTokenizer);
-                    if (this.#_flags.ansiEnabled) this.#_helpers.highlightEnvelope(result.tokens);
+
+                    if (this.#_flags.ansiEnabled) { this.#_helpers.highlightEnvelope(result.tokens) }
+
                     this.#_ctx.tokens.inject(result.tokens);
                     continue rendering;
                 }
