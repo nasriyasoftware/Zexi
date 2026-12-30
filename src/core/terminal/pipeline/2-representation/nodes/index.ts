@@ -7,6 +7,7 @@ import ObjectRepresentationNode from "./object.node";
 import PrimitiveRepresentationNode from "./primitive.node";
 import RegExpRepresentationNode from "./regex.node";
 import SetRepresentationNode from "./set.node";
+import TypedArrayRepresentationNode from "./typedarray.node";
 
 /**
  * Registry of representation-node constructors keyed by graph-node kind.
@@ -25,7 +26,8 @@ const REP_NODES = {
     Object: ObjectRepresentationNode,
     Primitive: PrimitiveRepresentationNode,
     RegExp: RegExpRepresentationNode,
-    Set: SetRepresentationNode
+    Set: SetRepresentationNode,
+    TypedArray: TypedArrayRepresentationNode
 };
 
 export default REP_NODES;

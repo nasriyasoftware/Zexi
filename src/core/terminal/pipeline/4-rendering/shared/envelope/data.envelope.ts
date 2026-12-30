@@ -390,6 +390,23 @@ class DataEnvelope<K extends EnvelopeKind> {
                 return payload as EnvelopeMap[K];
             }
 
+            case 'typedarray': {
+                if (!('type' in input) || typeof input.type !== 'string' ||
+                    !('encoding' in input) || input.encoding !== 'base64' ||
+                    !('data' in input) || typeof input.data !== 'string' ||
+                    !('length' in input) || !Number.isSafeInteger(input.length) || input.length < 0 ||
+                    !('byteOrder' in input) || (input.byteOrder !== 'LE' && input.byteOrder !== 'BE')) {
+                    throw new TypeError('Invalid typedarray envelope payload.');
+                }
+                return {
+                    type: input.type,
+                    encoding: input.encoding,
+                    data: input.data,
+                    length: input.length,
+                    byteOrder: input.byteOrder
+                } as EnvelopeMap[K];
+            }
+
             case 'regex': {
                 const payload: EnvelopeMap['regex'] = {
                     pattern: '',

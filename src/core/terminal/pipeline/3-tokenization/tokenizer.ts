@@ -433,6 +433,11 @@ class Tokenizer {
             return;
         }
 
+        if (node instanceof REP_NODES.TypedArray) {
+            target.add(TOKENS.TypedArray.from(node));
+            return;
+        }
+
         if (node instanceof REP_NODES.RegExp) {
             target.add(TOKENS.RegExp.from(node));
             return;

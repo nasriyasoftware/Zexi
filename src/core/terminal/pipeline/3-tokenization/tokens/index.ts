@@ -14,6 +14,7 @@ import { PrimitiveToken } from "./tokenization/primitive.token";
 import { PropertyToken } from "./tokenization/property.token";
 import { ReferenceStartToken, ReferenceEndToken } from "./tokenization/reference";
 import { RegExpToken } from "./tokenization/regex.token";
+import { TypedArrayToken } from "./tokenization/typedarray.token";
 import { SeparatorToken } from "./tokenization/separator.token";
 import { SoftSpaceToken, HardSpaceToken } from "./tokenization/space";
 import { AnchorToken } from "./rendering/anchor.token";
@@ -64,6 +65,7 @@ const TOKENS = {
     Primitive: PrimitiveToken,
     Property: PropertyToken,
     RegExp: RegExpToken,
+    TypedArray: TypedArrayToken,
     Separator: SeparatorToken,
     Anchor: AnchorToken
 } as const;

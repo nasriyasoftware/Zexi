@@ -839,6 +839,10 @@ class GraphBuilder {
             }
         }
 
+        if (ArrayBuffer.isView(value) && 'length' in value && typeof value.length === 'number') {
+            return new GRAPH_NODES.TypedArray(value, value.length);
+        }
+
         if (value instanceof RegExp) {
             return GRAPH_NODES.RegExp.create(value);
         }

@@ -7,6 +7,7 @@ import ObjectGraphNode from "./object.node"
 import PrimitiveGraphNode from "./primitive.node"
 import RegExpGraphNode from "./regex.node"
 import SetGraphNode from "./set.node"
+import TypedArrayGraphNode from "./typedarray.node"
 import UnknownGraphNode from "./unknown.node"
 
 /**
@@ -28,6 +29,7 @@ const GRAPH_NODES = {
     Primitive: PrimitiveGraphNode,
     RegExp: RegExpGraphNode,
     Set: SetGraphNode,
+    TypedArray: TypedArrayGraphNode,
     Unknown: UnknownGraphNode
 }
 

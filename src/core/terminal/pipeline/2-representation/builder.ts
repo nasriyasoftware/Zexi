@@ -327,6 +327,10 @@ class RepresentationBuilder {
             return repNode;
         }
 
+        if (node instanceof GRAPH_NODES.TypedArray) {
+            return REP_NODES.TypedArray.from(node);
+        }
+
         if (node instanceof GRAPH_NODES.RegExp) {
             return REP_NODES.RegExp.from(node);
         }

@@ -273,6 +273,21 @@ describe("TerminalLogService", () => {
             expect(event.value.printable).toBe("9007199254740993n");
         });
 
+        it("preserves typed arrays in serialized and printable values", async () => {
+            const listener = mock();
+            ct.events.on("log.info", listener);
+            service.info(new Uint8Array([72, 101, 108, 108, 111]), { print: false, ansi: false });
+            await flushEvents();
+
+            const event = listener.mock.calls[0][0] as TerminalLogEvent;
+            const serialized = JSON.parse(event.value.serialized);
+            expect(serialized).toMatchObject({
+                $kind: "typedarray",
+                $payload: { type: "Uint8Array", encoding: "base64", data: "SGVsbG8=", length: 5 }
+            });
+            expect(JSON.parse(event.value.printable)).toEqual(serialized);
+        });
+
         it("should not capture a trace by default", async () => {
             const listener = mock();
 

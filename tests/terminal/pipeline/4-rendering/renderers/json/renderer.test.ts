@@ -69,6 +69,40 @@ describe("JSONRenderer - primitives", () => {
             negative: { ...expected, $payload: { value: String(-value) } }
         });
     });
+
+    it("preserves typed-array type and only the bytes in the view", () => {
+        const backing = new Uint8Array([0, 72, 101, 108, 108, 111, 0]);
+        const value = backing.subarray(1, 6);
+        const parsed = JSON.parse(render({ value }));
+        expect(parsed.value).toMatchObject({
+            $kind: "typedarray",
+            $payload: { type: "Uint8Array", encoding: "base64", data: "SGVsbG8=", length: 5 }
+        });
+        expect(["LE", "BE"]).toContain(parsed.value.$payload.byteOrder);
+        expect(Buffer.from(parsed.value.$payload.data, "base64")).toEqual(Buffer.from(value));
+    });
+
+    it("preserves typed-array bytes for wide and bigint elements", () => {
+        for (const value of [new Float64Array([-0, NaN, Infinity]), new BigInt64Array([-1n, 9007199254740993n])]) {
+            const parsed = JSON.parse(render(value));
+            expect(parsed.$kind).toBe("typedarray");
+            expect(parsed.$payload.type).toBe(value.constructor.name);
+            expect(parsed.$payload.length).toBe(value.length);
+            expect(Buffer.from(parsed.$payload.data, "base64")).toEqual(
+                Buffer.from(value.buffer, value.byteOffset, value.byteLength)
+            );
+        }
+    });
+
+    it("preserves buffers and empty typed arrays", () => {
+        const parsed = JSON.parse(render([Buffer.from([1, 2]), new Int16Array(0)]));
+        expect(parsed[0]).toMatchObject({
+            $kind: "typedarray", $payload: { type: "Buffer", data: "AQI=", length: 2 }
+        });
+        expect(parsed[1]).toMatchObject({
+            $kind: "typedarray", $payload: { type: "Int16Array", data: "", length: 0 }
+        });
+    });
 });
 
 /* ------------------------------------------------------------------ */

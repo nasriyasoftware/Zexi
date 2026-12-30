@@ -59,6 +59,12 @@ describe("DebugRenderer - primitives", () => {
 
 describe("DebugRenderer - numeric edge cases", () => {
 
+    it("renders typed arrays with their type and encoded bytes", () => {
+        expect(render(new Uint8Array([72, 101, 108, 108, 111]))).toMatch(
+            /^Uint8Array\(length: 5, (LE|BE), base64: "SGVsbG8="\)$/
+        );
+    });
+
     it("renders NaN explicitly", () => {
         expect(render(NaN)).toBe("NaN");
     });

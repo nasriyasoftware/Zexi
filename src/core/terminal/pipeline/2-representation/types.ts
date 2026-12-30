@@ -8,6 +8,7 @@ import type ObjectRepresentationNode from "./nodes/object.node";
 import type PrimitiveRepresentationNode from "./nodes/primitive.node";
 import type RegExpRepresentationNode from "./nodes/regex.node";
 import type SetRepresentationNode from "./nodes/set.node";
+import type TypedArrayRepresentationNode from "./nodes/typedarray.node";
 
 export type PresentationNodeType = RepresentationNode['type'];
 export type RepresentationNode =
@@ -19,7 +20,8 @@ export type RepresentationNode =
     | ObjectRepresentationNode
     | PrimitiveRepresentationNode
     | RegExpRepresentationNode
-    | SetRepresentationNode;
+    | SetRepresentationNode
+    | TypedArrayRepresentationNode;
 
 export type RepRefNode =
     | ArrayRepresentationNode

@@ -723,6 +723,15 @@ class JSONRenderer {
                     continue rendering;
                 }
 
+                case 'typedarray': {
+                    this.#_ctx.data.set(keys.RENDERING_LAYOUT, 'block', { overwrite: true });
+                    const envelope = new DataEnvelope('typedarray', token.value);
+                    const result = envelope.tokenize(JSONTokenizer);
+                    if (this.#_flags.ansiEnabled) this.#_helpers.highlightEnvelope(result.tokens);
+                    this.#_ctx.tokens.inject(result.tokens);
+                    continue rendering;
+                }
+
                 case 'regex': {
                     this.#_ctx.data.set(keys.RENDERING_LAYOUT, 'block', { overwrite: true });
 

@@ -590,6 +590,12 @@ class DebugRenderer {
                     continue rendering;
                 }
 
+                case 'typedarray': {
+                    const { type, data, length, byteOrder } = token.value;
+                    this.#_ctx.writer.write(`${type}(length: ${length}, ${byteOrder}, base64: "${data}")`);
+                    continue rendering;
+                }
+
                 case 'regex': {
                     const content = this.#_flags.ansiEnabled ? [
                         '[RegExp:',

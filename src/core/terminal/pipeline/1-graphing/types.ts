@@ -7,6 +7,7 @@ import type ObjectGraphNode from "./nodes/object.node";
 import type PrimitiveGraphNode from "./nodes/primitive.node";
 import type RegExpGraphNode from "./nodes/regex.node";
 import type SetGraphNode from "./nodes/set.node";
+import type TypedArrayGraphNode from "./nodes/typedarray.node";
 import type UnknownGraphNode from "./nodes/unknown.node";
 
 export type PrimitiveType = 'number' | 'string' | 'boolean' | 'null' | 'undefined' | 'symbol' | 'bigint';
@@ -18,6 +19,7 @@ export type GraphNode =
     | PrimitiveGraphNode
     | ArrayGraphNode
     | SetGraphNode
+    | TypedArrayGraphNode
     | MapGraphNode
     | RegExpGraphNode
     | DateGraphNode
