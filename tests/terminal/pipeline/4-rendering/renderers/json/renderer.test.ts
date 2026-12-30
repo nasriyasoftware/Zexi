@@ -227,6 +227,44 @@ describe("JSONRenderer - object semantics", () => {
 /* ------------------------------------------------------------------ */
 
 describe("JSONRenderer - Map/Set envelopes", () => {
+    it("normalizes nested maps and empty object keys in map entries", () => {
+        const value = new Map<unknown, unknown>([
+            ["a", 1],
+            [2, "numeric key"],
+            [{}, "object key"],
+            ["nested", new Map([["x", "y"]])]
+        ]);
+        for (const mode of ["compact", "pretty"] as const) {
+            const output = render({ map: value }, { mode });
+            const parsed = JSON.parse(output);
+            expect(parsed.map.$payload.entries).toEqual([
+                { key: "a", value: 1 },
+                { key: 2, value: "numeric key" },
+                { key: {}, value: "object key" },
+                { key: "nested", value: {
+                    $codec: `zexi@${stableVersion}`,
+                    $kind: "map",
+                    $payload: { entries: [{ key: "x", value: "y" }], size: 1 }
+                } }
+            ]);
+            expect(output).not.toContain("=>");
+        }
+    });
+
+    it("retains specialized tokens in map values", () => {
+        const result = JSON.parse(render(new Map<string, unknown>([
+            ["date", new Date("2026-01-01T00:00:00Z")],
+            ["regex", /abc/],
+            ["set", new Set([1, 2])],
+            ["typed", new Uint8Array([1])]
+        ]), { mode: "pretty" }));
+        const values = result.$payload.entries.map((entry: { value: any }) => entry.value);
+        expect(values[0]).toBe("2026-01-01T00:00:00.000Z");
+        expect(values[1].$kind).toBe("regex");
+        expect(values[2].$kind).toBe("set");
+        expect(values[3].$kind).toBe("typedarray");
+    });
+
     it("renders Map with envelope structure", () => {
         const map = new Map([["a", 1]]);
         const out = render(map);

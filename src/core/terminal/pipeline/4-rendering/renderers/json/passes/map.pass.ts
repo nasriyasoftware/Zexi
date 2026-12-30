@@ -320,6 +320,8 @@ export default function mapPass(
 
                         if (groups.closed + 1 === groups.opened) {
                             entry = new MapEntryFrame(JSONTokenizer);
+                        } else {
+                            entry?.add(item);
                         }
 
                         continue scanning;
@@ -341,13 +343,16 @@ export default function mapPass(
 
                             entries.push(entry.getTokens());
                             entry = undefined;
+                        } else {
+                            entry?.add(item);
                         }
 
                         continue scanning;
                     }
 
                     case 'key-value-separator': {
-                        entry?.apply();
+                        if (groups.opened === groups.closed + 1) entry?.apply();
+                        else entry?.add(item);
 
                         continue scanning;
                     }
@@ -358,7 +363,9 @@ export default function mapPass(
                     }
                 }
 
-                if (entry && item.kind === 'primitive') {
+                // Map separators include padding that the entry template supplies.
+                // Preserve every other token, including specialized value tokens.
+                if (entry && item.kind !== 'hard-space') {
                     entry.add(item);
                 }
             } finally {
