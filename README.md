@@ -1186,14 +1186,11 @@ upgrading Zexi. Other compatible agents may use different discovery locations.
 
 ## License
 
-Zexi is licensed under the **Nasriya Personal & Commercial License (NPCL), version 2.0**.
+Zexi is licensed under the **Nasriya Open License (NOL), version 2.0**.
 
-The NPCL allows personal use under its applicable terms and requires a paid commercial license for commercial use.
+The NOL permits personal and commercial use without a separate paid license,
+subject to its restrictions on modification and redistribution.
 
 See the complete license text in the repository:
 
-[NPCL License](https://github.com/nasriyasoftware/licenses/blob/main/NPCL/v2/LICENSE.md)
-
-For commercial licensing inquiries, contact:
-
-**Email:** [contact@nasriya.net](mailto:contact@nasriya.net)
+[NOL License](https://github.com/nasriyasoftware/Licenses/blob/main/NOL/v2/LICENSE.md)
