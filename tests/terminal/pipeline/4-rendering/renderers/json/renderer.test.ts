@@ -60,6 +60,23 @@ describe("JSONRenderer - primitives", () => {
         expect(render(undefined)).toBe("undefined");
     });
 
+    it("only envelopes undefined and holes in arrays", () => {
+        const result = JSON.parse(render({ omitted: undefined, values: [1, , undefined, 3], zero: -0 }));
+        expect(result).not.toHaveProperty("omitted");
+        expect(result.values).toMatchObject([
+            1, { $kind: "hole", $payload: {} }, { $kind: "undefined", $payload: {} }, 3
+        ]);
+        expect(result.zero).toBe(0);
+        expect(render(-0)).toBe("0");
+    });
+
+    it("renders array envelopes in pretty mode", () => {
+        const result = JSON.parse(render({ values: [undefined, , 2] }, { mode: "pretty" }));
+        expect(result.values[0].$kind).toBe("undefined");
+        expect(result.values[1].$kind).toBe("hole");
+        expect(result.values[2]).toBe(2);
+    });
+
     it("renders bigint deterministically", () => {
         const value = 9007199254740993n;
         const expected = { $codec: `zexi@${stableVersion}`, $kind: "bigint", $payload: { value: String(value) } };

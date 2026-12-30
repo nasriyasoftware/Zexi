@@ -491,15 +491,6 @@ class JSONRenderer {
                 }
 
                 case 'primitive': {
-                    if (
-                        token.value === undefined &&
-                        this.#_ctx.data.get(keys.OBJECT) === 'Array'
-                    ) {
-                        this.#_flags.skipNextSeparator = true;
-                        this.#_flags.skipNextSoftLine = true;
-                        continue rendering;
-                    }
-
                     let contentToWrite = '';
                     extractingContent: switch (token.type) {
                         case 'boolean': {
@@ -530,7 +521,16 @@ class JSONRenderer {
                             break extractingContent;
                         }
 
-                        case 'undefined': {
+                        case 'undefined':
+                        case 'hole': {
+                            if (this.#_ctx.data.get(keys.OBJECT) === 'Array') {
+                                if (!this.#_prepareEnvelopeLayout()) continue rendering;
+                                const envelope = new DataEnvelope(token.type, {});
+                                const result = envelope.tokenize(JSONTokenizer);
+                                if (this.#_flags.ansiEnabled) this.#_helpers.highlightEnvelope(result.tokens);
+                                this.#_ctx.tokens.inject(result.tokens);
+                                continue rendering;
+                            }
                             contentToWrite = 'undefined';
 
                             if (this.#_flags.ansiEnabled) {

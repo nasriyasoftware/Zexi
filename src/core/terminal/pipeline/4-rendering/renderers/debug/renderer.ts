@@ -401,6 +401,11 @@ class DebugRenderer {
                             break extractingContent;
                         }
 
+                        case 'hole': {
+                            contentToWrite = '<empty>';
+                            break extractingContent;
+                        }
+
                         case 'undefined': {
                             contentToWrite = 'undefined';
 

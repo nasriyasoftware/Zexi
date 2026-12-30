@@ -840,6 +840,14 @@ class LayoutResolver {
 
                 if (this.#_sameScope) {
                     switch (item.kind) {
+                        case 'primitive': {
+                            if (this.#_renderer === 'json' && this.#_className === 'Array' &&
+                                (item.type === 'undefined' || item.type === 'hole')) {
+                                this.#_promoteLayout();
+                                break scanning;
+                            }
+                            continue scanning;
+                        }
                         case 'error-start':
                         case 'error-end':
                         case 'error-cause-start':

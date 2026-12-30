@@ -245,6 +245,23 @@ describe("TerminalLogService", () => {
             expect(event.value.serialized).toContain('"status":"ready"');
         });
 
+        it("preserves array slots in serialized and printable log values", async () => {
+            const listener = mock();
+            ct.events.on("log.info", listener);
+            service.info({ values: [1, , undefined, 3], omitted: undefined, zero: -0 }, { print: false, ansi: false });
+            await flushEvents();
+            const event = listener.mock.calls[0][0] as TerminalLogEvent;
+            const serialized = JSON.parse(event.value.serialized);
+            expect(serialized.values[1].$kind).toBe("hole");
+            expect(serialized.values[2].$kind).toBe("undefined");
+            expect(serialized).not.toHaveProperty("omitted");
+            expect(serialized.zero).toBe(0);
+            expect(JSON.parse(event.value.printable)).toEqual(serialized);
+            const original = event.value.original as { values: unknown[] };
+            expect(1 in original.values).toBe(false);
+            expect(2 in original.values).toBe(true);
+        });
+
         it("preserves bigint precision and type in serialized and printable values", async () => {
             const listener = mock();
             ct.events.on("log.info", listener);

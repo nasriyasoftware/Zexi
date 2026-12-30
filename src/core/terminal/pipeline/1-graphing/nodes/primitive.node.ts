@@ -83,10 +83,10 @@ class PrimitiveGraphNode extends BaseDataNode {
      * @param value - Primitive JavaScript value.
      * @since 1.0.0
      */
-    constructor(value: PrimtiveNodeData) {
+    constructor(value: PrimtiveNodeData, type?: PrimitiveType) {
         super("Primitive");
         this.#_value = value;
-        this.#_type = value === null ? 'null' : typeof value as PrimitiveType;
+        this.#_type = type ?? (value === null ? 'null' : typeof value as PrimitiveType);
     }
 
     /**
@@ -123,6 +123,14 @@ class PrimitiveGraphNode extends BaseDataNode {
      */
     static create(value: PrimtiveNodeData) {
         return new PrimitiveGraphNode(value);
+    }
+
+    /**
+     * Creates a marker for an absent array slot.
+     * @returns A primitive graph node representing the hole.
+     */
+    static hole() {
+        return new PrimitiveGraphNode(undefined, 'hole');
     }
 }
 

@@ -344,6 +344,9 @@ class DataEnvelope<K extends EnvelopeKind> {
         input: EnvelopeMap[K]
     ): EnvelopeMap[K] {
         switch (kind) {
+            case 'undefined':
+            case 'hole':
+                return {} as EnvelopeMap[K];
             case 'set': {
                 const payload: EnvelopeMap['set'] = {
                     size: 0,

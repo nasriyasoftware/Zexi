@@ -141,16 +141,14 @@ describe("LayoutResolver", () => {
          * -----------------------------------------------------------------
          */
         if (_name === 'json') {
-            test("array with undefined elements does NOT affect layout density", () => {
+            test("array with undefined envelopes uses block layout", () => {
                 const tokens = contract.tokenize([1, undefined, 2, undefined, 3]);
                 const tester = new ContractTester(contract, _name, tokens);
 
-                tester.expectLayout("inline");
+                tester.expectLayout("block");
             });
 
-            test("undefined elements do not push array over block threshold", () => {
-                // raw length = 7
-                // effective length (non-undefined) = 4 → should stay inline
+            test("undefined elements count towards the block threshold", () => {
                 const tokens = contract.tokenize([
                     1,
                     undefined,
@@ -162,7 +160,7 @@ describe("LayoutResolver", () => {
                 ]);
 
                 const tester = new ContractTester(contract, _name, tokens, 10);
-                tester.expectLayout("inline");
+                tester.expectLayout("block");
             });
 
             test("mixed array crosses threshold only when visible elements exceed limit", () => {

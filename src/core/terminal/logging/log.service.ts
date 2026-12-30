@@ -18,6 +18,42 @@ import type { DebugOptions } from "../pipeline/4-rendering/renderers/debug/types
 const ct = ZexiTerminalControllerInstance;
 
 /**
+ * Restores absent array slots after Atomix clones arrays as dense arrays.
+ * Only cloned containers are modified, and cycles are visited once.
+ */
+function restoreArrayHoles(source: unknown, clone: unknown, seen = new WeakSet<object>()): void {
+    if (!source || !clone || typeof source !== 'object' || typeof clone !== 'object' ||
+        source === clone || seen.has(clone)) return;
+    seen.add(clone);
+
+    if (Array.isArray(source) && Array.isArray(clone)) {
+        for (let i = 0; i < source.length; i++) {
+            if (!Object.prototype.hasOwnProperty.call(source, i)) delete clone[i];
+            else restoreArrayHoles(source[i], clone[i], seen);
+        }
+    } else if (source instanceof Map && clone instanceof Map) {
+        const entries = clone.entries();
+        for (const [key, value] of source) {
+            const entry = entries.next();
+            if (entry.done) break;
+            restoreArrayHoles(key, entry.value[0], seen);
+            restoreArrayHoles(value, entry.value[1], seen);
+        }
+    } else if (source instanceof Set && clone instanceof Set) {
+        const values = clone.values();
+        for (const value of source) {
+            const entry = values.next();
+            if (entry.done) break;
+            restoreArrayHoles(value, entry.value, seen);
+        }
+    } else {
+        for (const key of Reflect.ownKeys(clone)) {
+            restoreArrayHoles(Reflect.get(source, key), Reflect.get(clone, key), seen);
+        }
+    }
+}
+
+/**
  * Implements the log-event processing and output service composed into
  * `ZexiTerminal`.
  *
@@ -375,6 +411,7 @@ class TerminalLogService {
         );
 
         const value = atomix.dataTypes.object.smartClone(toLog);
+        restoreArrayHoles(toLog, value);
 
         const target = options?.target ?? (level === 'debug' ? 'debug' : 'json');
         const mode = 'pretty' as const;

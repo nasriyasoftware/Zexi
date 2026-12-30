@@ -755,8 +755,10 @@ class GraphBuilder {
                 }
 
                 if (trackRes.firstSeen) {
-                    for (const item of value) {
-                        trackRes.node.add(this.#_process(item));
+                    for (let i = 0; i < value.length; i++) {
+                        trackRes.node.add(Object.prototype.hasOwnProperty.call(value, i)
+                            ? this.#_process(value[i])
+                            : GRAPH_NODES.Primitive.hole());
                     }
 
                     return trackRes.node;
