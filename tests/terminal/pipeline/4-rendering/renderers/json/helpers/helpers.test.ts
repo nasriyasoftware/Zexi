@@ -93,7 +93,7 @@ describe("JSONHelpers", () => {
             ).toBe(false);
         });
 
-        it("filters symbol", () => {
+        it("allows symbol values", () => {
             const h = createHelpers();
 
             expect(
@@ -101,7 +101,7 @@ describe("JSONHelpers", () => {
                     kind: "primitive",
                     type: "symbol"
                 } as Token)
-            ).toBe(false);
+            ).toBe(true);
         });
 
         it("allows primitives", () => {

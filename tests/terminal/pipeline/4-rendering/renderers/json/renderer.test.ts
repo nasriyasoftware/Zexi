@@ -70,6 +70,31 @@ describe("JSONRenderer - primitives", () => {
         });
     });
 
+    it("preserves symbol values and distinguishes global and well-known symbols", () => {
+        const result = JSON.parse(render([Symbol("secret"), Symbol.for("shared"), Symbol.iterator, Symbol()]));
+        expect(result.map((item: { $kind: string }) => item.$kind)).toEqual(["symbol", "symbol", "symbol", "symbol"]);
+        expect(result[0].$payload).toEqual({ description: "secret", globalKey: null, wellKnown: null });
+        expect(result[1].$payload).toEqual({ description: "shared", globalKey: "shared", wellKnown: null });
+        expect(result[2].$payload).toMatchObject({ globalKey: null, wellKnown: "iterator" });
+        expect(result[3].$payload.description).toBeNull();
+        expect(JSON.parse(render(Symbol("root"))).$payload.description).toBe("root");
+    });
+
+    it("keeps distinct symbol keys when descriptions or string keys collide", () => {
+        const first = Symbol("id");
+        const second = Symbol("id");
+        const result = JSON.parse(render({
+            "Symbol(id)": "literal",
+            "Symbol(id)#2": "another literal",
+            [first]: Symbol("value"),
+            [second]: "second"
+        }));
+        expect(result["Symbol(id)"]).toBe("literal");
+        expect(result["Symbol(id)#2"]).toBe("another literal");
+        expect(result["Symbol(id)#3"]).toMatchObject({ $kind: "symbol", $payload: { description: "value" } });
+        expect(result["Symbol(id)#4"]).toBe("second");
+    });
+
     it("preserves typed-array type and only the bytes in the view", () => {
         const backing = new Uint8Array([0, 72, 101, 108, 108, 111, 0]);
         const value = backing.subarray(1, 6);

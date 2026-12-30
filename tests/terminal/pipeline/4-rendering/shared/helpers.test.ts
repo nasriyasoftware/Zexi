@@ -78,14 +78,14 @@ describe("isVisibleToken", () => {
             ).toBe(false);
         });
 
-        it("returns false for symbol primitives", () => {
+        it("returns true for symbol primitives", () => {
             expect(
                 helpers.isVisibleToken({
                     kind: "primitive",
                     type: "symbol",
                     value: Symbol("x")
                 } as any, "json")
-            ).toBe(false);
+            ).toBe(true);
         });
 
         it("returns true for visible primitive types", () => {

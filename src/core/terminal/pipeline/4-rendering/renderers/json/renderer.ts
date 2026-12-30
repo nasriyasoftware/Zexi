@@ -586,17 +586,19 @@ class JSONRenderer {
                         }
 
                         case 'symbol': {
-                            contentToWrite = String(token.value)
-
-                            if (this.#_flags.ansiEnabled) {
-                                token.ansi.assign(
-                                    'color',
-                                    consoleStyler.ansi.color.fg.bright.magenta,
-                                    'primitive.symbol'
-                                )
-                            }
-
-                            break extractingContent;
+                            const value = token.value as symbol;
+                            const wellKnown = Object.getOwnPropertyNames(Symbol).find(
+                                key => (Symbol as unknown as Record<string, unknown>)[key] === value
+                            ) ?? null;
+                            const envelope = new DataEnvelope('symbol', {
+                                description: value.description ?? null,
+                                globalKey: Symbol.keyFor(value) ?? null,
+                                wellKnown
+                            });
+                            const result = envelope.tokenize(JSONTokenizer);
+                            if (this.#_flags.ansiEnabled) this.#_helpers.highlightEnvelope(result.tokens);
+                            this.#_ctx.tokens.inject(result.tokens);
+                            continue rendering;
                         }
                     }
 

@@ -390,6 +390,19 @@ class DataEnvelope<K extends EnvelopeKind> {
                 return payload as EnvelopeMap[K];
             }
 
+            case 'symbol': {
+                if (!('description' in input) || (input.description !== null && typeof input.description !== 'string') ||
+                    !('globalKey' in input) || (input.globalKey !== null && typeof input.globalKey !== 'string') ||
+                    !('wellKnown' in input) || (input.wellKnown !== null && typeof input.wellKnown !== 'string')) {
+                    throw new TypeError('Invalid symbol envelope payload.');
+                }
+                return {
+                    description: input.description,
+                    globalKey: input.globalKey,
+                    wellKnown: input.wellKnown
+                } as EnvelopeMap[K];
+            }
+
             case 'typedarray': {
                 if (!('type' in input) || typeof input.type !== 'string' ||
                     !('encoding' in input) || input.encoding !== 'base64' ||

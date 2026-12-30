@@ -127,7 +127,7 @@ class JSONHelpers {
      * Primitive exclusion rules:
      *
      * - `undefined` → excluded (not representable in JSON)
-     * - `symbol` → excluded (non-serializable identity type)
+     * - `symbol` → retained for tagged envelope rendering
      *
      * All other tokens remain visible and are processed by later stages.
      *

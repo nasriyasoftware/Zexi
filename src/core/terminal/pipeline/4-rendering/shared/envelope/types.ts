@@ -90,6 +90,11 @@ import type { Token } from "../../../3-tokenization/types";
  * @since 1.0.0
  */
 export type EnvelopeMap = {
+    symbol: {
+        description: string | null;
+        globalKey: string | null;
+        wellKnown: string | null;
+    };
     typedarray: {
         type: string;
         encoding: 'base64';

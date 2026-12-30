@@ -71,6 +71,8 @@ type PropertyKey = string | symbol;
  * @since 1.0.0
  */
 interface PropEntry {
+    /** Original symbol key, retained until display names are allocated. */
+    symbolKey?: symbol;
     /**
      * -----------------------------------------------------------------
      * 🔹 PROPERTY NAME
@@ -488,6 +490,7 @@ class PropsExtractor {
             if (isGetter) {
                 props.push({
                     name: String(key),
+                    symbolKey: typeof key === 'symbol' ? key : undefined,
                     kind: 'getter',
                     value: desc.get
                 })
@@ -496,6 +499,7 @@ class PropsExtractor {
             if (isSetter) {
                 props.push({
                     name: String(key),
+                    symbolKey: typeof key === 'symbol' ? key : undefined,
                     kind: 'setter',
                     value: desc.set
                 })
@@ -518,6 +522,7 @@ class PropsExtractor {
 
                 props.push({
                     name: String(key),
+                    symbolKey: typeof key === 'symbol' ? key : undefined,
                     kind,
                     value: desc.value
                 })
@@ -581,6 +586,24 @@ class PropsExtractor {
         }
 
         const props = extractor.#_props;
+
+        // Reserve string keys first, including those encountered on prototypes.
+        const used = new Set(props.filter(prop => prop.symbolKey === undefined).map(prop => prop.name));
+        const names = new Map<symbol, string>();
+        for (const prop of props) {
+            if (prop.symbolKey === undefined) continue;
+            let name = names.get(prop.symbolKey);
+            if (name === undefined) {
+                const base = String(prop.symbolKey);
+                name = base;
+                let suffix = 2;
+                while (used.has(name)) name = `${base}#${suffix++}`;
+                names.set(prop.symbolKey, name);
+                used.add(name);
+            }
+            prop.name = name;
+            delete prop.symbolKey;
+        }
 
         if (options?.canonical === true) {
             props.sort((a, b) => {

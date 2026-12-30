@@ -149,7 +149,6 @@ export function isVisibleToken(token: Token, renderer: 'json' | 'debug'): boolea
         }
 
         if (
-            token.type === 'symbol' ||
             token.type === 'undefined'
         ) {
             return false;

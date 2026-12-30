@@ -288,6 +288,20 @@ describe("TerminalLogService", () => {
             expect(JSON.parse(event.value.printable)).toEqual(serialized);
         });
 
+        it("preserves symbol values in serialized and printable output", async () => {
+            const listener = mock();
+            ct.events.on("log.info", listener);
+            service.info({ value: Symbol("secret") }, { print: false, ansi: false });
+            await flushEvents();
+
+            const event = listener.mock.calls[0][0] as TerminalLogEvent;
+            const serialized = JSON.parse(event.value.serialized);
+            expect(serialized.value).toMatchObject({
+                $kind: "symbol", $payload: { description: "secret", globalKey: null, wellKnown: null }
+            });
+            expect(JSON.parse(event.value.printable)).toEqual(serialized);
+        });
+
         it("should not capture a trace by default", async () => {
             const listener = mock();
 
