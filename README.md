@@ -2,7 +2,7 @@
 
 # Zexi
 
-Zexi is a powerful terminal interface and CLI application framework for Node.js. It provides structured logging, interactive terminal input, dynamic terminal output, screen management, terminal events, and styling capabilities for building rich command-line applications.
+Zexi is an integrated terminal and CLI framework for Node.js and TypeScript. It brings command parsing, structured logging, interactive prompts, dynamic output, screen management, and ANSI styling together in one package.
 
 [![NPM License](https://img.shields.io/npm/l/%40nasriya%2Fzexi?color=lightgreen)](https://github.com/nasriyasoftware/Zexi?tab=License-1-ov-file) [![NPM Version](https://img.shields.io/npm/v/%40nasriya%2Fzexi)](https://www.npmjs.com/package/@nasriya/zexi) [![NPM Unpacked Size](https://img.shields.io/npm/unpacked-size/%40nasriya%2Fzexi)](https://www.npmjs.com/package/@nasriya/zexi) [![Last Commit](https://img.shields.io/github/last-commit/nasriyasoftware/Zexi.svg)](https://github.com/nasriyasoftware/Zexi) [![Status](https://img.shields.io/badge/Status-Stable-brightgreen.svg)](https://github.com/nasriyasoftware/Zexi)
 
@@ -14,26 +14,20 @@ Made with ❤️ in **Palestine** 🇵🇸
 
 ## Overview
 
-Zexi is designed for applications that need more than simple `console.log()` output.
+Zexi exposes three public components:
 
-It provides a structured terminal environment where applications can:
+* **`zexi.terminal`** provides structured logging, interactive prompts and confirmations, dynamic entries, screen management, and terminal events. Log values can include JavaScript types such as maps, sets, errors, and typed arrays, which Zexi represents using tagged envelopes where needed.
+* **`zexi.cli`** provides application and command factories, nested command trees, options, middleware, handlers, and application proxies.
+* **`zexi.styler`** provides ANSI styling for terminal text.
 
-* Log values using multiple severity levels.
-* Capture and process terminal events.
-* Collect interactive user input.
-* Ask for confirmations.
-* Display passwords and other sensitive input privately.
-* Create dynamic terminal entries that can be updated in place.
-* Build progress indicators and live status output.
-* Manage dynamic terminal output while preserving the existing cursor position.
-* Safely fall back to an alternate terminal screen when the terminal state cannot be queried.
-* Configure logging behavior independently for different terminal instances.
-* Consume immutable JSON log events from application code.
-* Render terminal output using Zexi's rendering and styling system.
+The terminal API can be used independently of the CLI framework. Interactive input, dynamic entries, and screen operations use queued terminal work. Log methods are synchronous and schedule output and event delivery without waiting for completion.
 
-Interactive input, dynamic entries, and screen operations are asynchronous and designed around queued terminal work, allowing terminal updates and interactive operations to be coordinated without directly manipulating the underlying terminal screen. Log methods are synchronous: they initiate event delivery and schedule terminal output, but do not wait for either to complete.
+For CLI applications, these components share a coordinated terminal environment. Developers can build command trees, parse options, prompt for input, style output, and update live entries through Zexi's public API without assembling separate libraries for each feature.
 
 ## Contents
+
+<details>
+<summary>Browse sections</summary>
 
 * [Why Zexi](#why-zexi)
 
@@ -63,7 +57,10 @@ Interactive input, dynamic entries, and screen operations are asynchronous and d
 * [Events](#events)
 * [Creating CLI Applications](#creating-cli-applications)
 * [Development and Testing](#development-and-testing)
+* [Contributing](#contributing)
 * [License](#license)
+
+</details>
 
 > [!IMPORTANT]
 >
@@ -77,11 +74,11 @@ Interactive input, dynamic entries, and screen operations are asynchronous and d
 
 ## Why Zexi
 
-Building a polished CLI application often requires much more than writing text to standard output.
+Building terminal software often requires much more than writing text to standard output.
 
 Applications may need structured logging, interactive prompts, validation, password handling, progress indicators, dynamic status messages, and a reliable way to react to terminal operations. Implementing these capabilities independently can quickly lead to application-specific terminal infrastructure.
 
-Zexi provides these capabilities through a unified terminal API.
+Zexi provides these capabilities alongside command parsing and ANSI styling in one package. Its CLI, terminal, and styling APIs are designed to work together, reducing the need to integrate separate libraries for commands, prompts, logging, and live output.
 
 ### Key Capabilities
 
@@ -97,6 +94,7 @@ Zexi provides these capabilities through a unified terminal API.
 * **Screen management** — Clear and update terminal output through the shared screen engine.
 * **Configurable terminals** — Create multiple terminal interfaces with independent logging configuration.
 * **Styling and rendering** — Produce structured and styled terminal output without directly managing terminal escape sequences.
+* **CLI applications** — Compose commands, options, middleware, and actions into a command tree.
 
 ### When to Use Zexi
 
@@ -120,11 +118,14 @@ Zexi can also be used as a terminal infrastructure layer inside larger Node.js a
 
 ### Installation
 
-Install Zexi with your preferred package manager:
+Install Zexi with npm:
 
 ```bash
 npm install @nasriya/zexi
 ```
+
+<details>
+<summary>Other package managers</summary>
 
 ```bash
 pnpm add @nasriya/zexi
@@ -137,6 +138,8 @@ yarn add @nasriya/zexi
 ```bash
 bun add @nasriya/zexi
 ```
+
+</details>
 
 ### ESM
 
@@ -1181,6 +1184,27 @@ Copy-Item -Recurse node_modules/@nasriya/zexi/skills/zexi .agents/skills/
 
 Use the directory in the table for your agent. Refresh the copied skill when
 upgrading Zexi. Other compatible agents may use different discovery locations.
+
+---
+
+## Contributing
+
+Bug reports, feature suggestions, and proposed fixes are welcome. Please use
+[GitHub Issues](https://github.com/nasriyasoftware/Zexi/issues) to report a
+problem. Include the Zexi version, runtime, reproduction steps, and expected
+and actual behavior where possible.
+
+The [NOL v2.0, section 9](https://github.com/nasriyasoftware/Licenses/blob/main/NOL/v2/LICENSE.md#9-contributions-and-modification-requests)
+allows proposed changes through GitHub pull requests or other channels
+explicitly authorized by Nasriya Software. If preparing a change requires
+modifying, forking, or redistributing the software, request written
+authorization first under sections 2 and 3. Please include a description
+of the change and relevant test results with your proposal.
+
+Nasriya Software decides whether to accept a proposal. Submitting one grants
+no additional modification or redistribution rights and transfers no ownership
+of Zexi unless otherwise agreed in writing. See the [full license](https://github.com/nasriyasoftware/Licenses/blob/main/NOL/v2/LICENSE.md)
+for the applicable terms.
 
 ---
 

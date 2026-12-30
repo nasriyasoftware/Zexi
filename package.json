@@ -1,7 +1,7 @@
 {
   "name": "@nasriya/zexi",
   "version": "1.0.5",
-  "description": "A TypeScript toolkit for building interactive CLI applications with terminal interfaces, styling, and structured logging.",
+  "description": "An integrated terminal and CLI framework for Node.js and TypeScript with built-in command parsing, prompts, structured logging, dynamic output, and ANSI styling.",
   "keywords": [
     "zexi",
     "typescript",
@@ -20,6 +20,11 @@
     "logging",
     "logger",
     "structured-logging",
+    "terminal-framework",
+    "interactive-prompts",
+    "terminal-events",
+    "structured-output",
+    "terminal-rendering",
     "terminal-styling",
     "terminal-colors",
     "developer-tools"
