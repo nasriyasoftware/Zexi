@@ -283,6 +283,20 @@ class TerminalViewport {
         }
 
         if (overflow > 0 && options?.forNewEntry === true) {
+            // Paint the rows already in view before any of them enter scrollback.
+            // Scrolling first would permanently skip the leading lines of a tall entry.
+            this.render();
+
+            const lastVisibleLine = this.#_lineStart + terminalIO.height - this.#_rowStart;
+            const pending: Array<{ line: EntryLine; isError: boolean }> = [];
+            for (const entry of this.#_entries.entries) {
+                for (const line of entry.lines) {
+                    if (line.number > lastVisibleLine) {
+                        pending.push({ line, isError: entry.isError });
+                    }
+                }
+            }
+
             for (let i = 0; i < overflow; i++) {
                 terminalIO.output.cursorTo(0, terminalIO.height - 1);
                 terminalIO.output.write('\r\n');
@@ -292,6 +306,15 @@ class TerminalViewport {
                     this.#_rowStart--;
                 } else {
                     this.#_lineStart++;
+                }
+
+                const next = pending[i];
+                if (next) {
+                    this.#_buffer.updateRow({
+                        row: terminalIO.height - 1,
+                        text: next.line.text,
+                        isError: next.isError
+                    });
                 }
             }
         }

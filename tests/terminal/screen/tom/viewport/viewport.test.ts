@@ -38,6 +38,58 @@ describe("TerminalViewport row mapping", () => {
 
     afterEach(restoreTerminal);
 
+    it.each([
+        {
+            values: ["a\nb\nc\nd\ne"],
+            history: ["a", "b"],
+            visible: ["c", "d", "e"]
+        },
+        {
+            values: ["old1\nold2", "a\nb\nc\nd\ne", "f"],
+            history: ["old1", "old2", "a", "b", "c"],
+            visible: ["d", "e", "f"]
+        }
+    ])("writes every line to scrollback before it leaves the viewport", ({ values, history, visible }) => {
+        setTerminal(80, 3, 1);
+        const entries = new EntriesManager();
+        const viewport = new TerminalViewport(entries);
+        const screen = ["", "", ""];
+        const scrollback: string[] = [];
+        let row = 0;
+        const cursor = spyOn(terminalIO.output, "cursorTo").mockImplementation((_column, y) => {
+            if (typeof y === "number") row = y;
+            return true;
+        });
+        const clear = spyOn(terminalIO.output, "clearLine").mockImplementation(() => {
+            screen[row] = "";
+            return true;
+        });
+        const write = spyOn(terminalIO.output, "write").mockImplementation(((value: string | Uint8Array) => {
+            if (value === "\r\n") {
+                scrollback.push(screen.shift()!);
+                screen.push("");
+                row = 2;
+            } else {
+                screen[row] = String(value);
+            }
+            return true;
+        }) as typeof terminalIO.output.write);
+
+        try {
+            for (const value of values) {
+                const entry = entries.create(value);
+                viewport.updatePosition(entry.height, { forNewEntry: true });
+                viewport.render();
+            }
+            expect(scrollback).toEqual([...history]);
+            expect(screen).toEqual([...visible]);
+        } finally {
+            write.mockRestore();
+            clear.mockRestore();
+            cursor.mockRestore();
+        }
+    });
+
     it("scrolls as new entries exceed the viewport and keeps updates on their rows", async () => {
         const entries = new EntriesManager();
         const viewport = new TerminalViewport(entries);
