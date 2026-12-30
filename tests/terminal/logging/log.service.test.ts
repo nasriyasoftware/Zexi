@@ -245,6 +245,34 @@ describe("TerminalLogService", () => {
             expect(event.value.serialized).toContain('"status":"ready"');
         });
 
+        it("preserves bigint precision and type in serialized and printable values", async () => {
+            const listener = mock();
+            ct.events.on("log.info", listener);
+            service.info({ amount: 9007199254740993n, label: "two words" }, { print: false, ansi: false });
+            await flushEvents();
+
+            const event = listener.mock.calls[0][0] as TerminalLogEvent;
+            const serialized = JSON.parse(event.value.serialized);
+            const printable = JSON.parse(event.value.printable);
+            expect(serialized.amount).toMatchObject({ $kind: "bigint", $payload: { value: "9007199254740993" } });
+            expect(printable).toEqual(serialized);
+            expect(serialized.label).toBe("two words");
+        });
+
+        it("keeps a root bigint distinct in debug output and serialized JSON", async () => {
+            const listener = mock();
+            ct.events.on("log.debug", listener);
+            service.debug(9007199254740993n, { print: false, ansi: false });
+            await flushEvents();
+
+            const event = listener.mock.calls[0][0] as TerminalLogEvent;
+            expect(event.value.original).toBe(9007199254740993n);
+            expect(JSON.parse(event.value.serialized)).toMatchObject({
+                $kind: "bigint", $payload: { value: "9007199254740993" }
+            });
+            expect(event.value.printable).toBe("9007199254740993n");
+        });
+
         it("should not capture a trace by default", async () => {
             const listener = mock();
 

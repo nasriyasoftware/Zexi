@@ -387,7 +387,10 @@ class TerminalLogService {
         const debugRenderer = () => TerminalLogService.#_utils.render.debug(value, baseConfigs);
 
         const json = jsonRenderer();
-        const serialized = consoleStyler.strip(json).replace(/\s+/g, '');
+        const serialized = consoleStyler.strip(json).replace(
+            /"(?:\\.|[^"\\])*"|\s+/g,
+            part => part.startsWith('"') ? part : ''
+        );
         const printable = (() => {
             const rendered = target === 'debug' ? debugRenderer() : json;
             return ansiEnabled ? rendered : consoleStyler.strip(rendered);

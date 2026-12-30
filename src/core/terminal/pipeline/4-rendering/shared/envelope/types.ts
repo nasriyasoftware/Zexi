@@ -112,6 +112,9 @@ export type EnvelopeMap = {
     number: {
         value: number | string;
     };
+    bigint: {
+        value: string;
+    };
 }
 
 /**

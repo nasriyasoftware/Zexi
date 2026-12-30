@@ -35,7 +35,7 @@ describe("DebugRenderer - primitives", () => {
     });
 
     it("renders bigint deterministically", () => {
-        expect(render(BigInt(10))).toBe("10");
+        expect(render(BigInt(10))).toBe("10n");
     });
 
     it("renders symbols deterministically", () => {

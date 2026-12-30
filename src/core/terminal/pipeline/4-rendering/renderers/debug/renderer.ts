@@ -416,7 +416,7 @@ class DebugRenderer {
                         }
 
                         case 'bigint': {
-                            contentToWrite = String(token.value);
+                            contentToWrite = `${String(token.value)}n`;
 
                             if (this.#_flags.ansiEnabled) {
                                 token.ansi.assign(

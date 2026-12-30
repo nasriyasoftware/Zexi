@@ -517,17 +517,11 @@ class JSONRenderer {
                         }
 
                         case 'bigint': {
-                            contentToWrite = String(token.value);
-
-                            if (this.#_flags.ansiEnabled) {
-                                token.ansi.assign(
-                                    'color',
-                                    consoleStyler.ansi.color.fg.bright.yellow,
-                                    'primitive.bigint'
-                                );
-                            }
-
-                            break extractingContent;
+                            const envelope = new DataEnvelope('bigint', { value: String(token.value) });
+                            const result = envelope.tokenize(JSONTokenizer);
+                            if (this.#_flags.ansiEnabled) this.#_helpers.highlightEnvelope(result.tokens);
+                            this.#_ctx.tokens.inject(result.tokens);
+                            continue rendering;
                         }
 
                         case 'number': {

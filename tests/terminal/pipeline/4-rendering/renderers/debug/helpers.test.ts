@@ -60,7 +60,7 @@ describe("DebugRenderer", () => {
         });
 
         it("renders bigint", () => {
-            expect(render(9007199254740991n)).toBe("9007199254740991");
+            expect(render(9007199254740991n)).toBe("9007199254740991n");
         });
 
         it("renders true", () => {

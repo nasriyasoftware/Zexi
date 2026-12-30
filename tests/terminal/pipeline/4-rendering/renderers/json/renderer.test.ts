@@ -61,7 +61,13 @@ describe("JSONRenderer - primitives", () => {
     });
 
     it("renders bigint deterministically", () => {
-        expect(render(BigInt(10))).toBe("10");
+        const value = 9007199254740993n;
+        const expected = { $codec: `zexi@${stableVersion}`, $kind: "bigint", $payload: { value: String(value) } };
+        expect(JSON.parse(render(value))).toEqual(expected);
+        expect(JSON.parse(render({ value, negative: -value }))).toEqual({
+            value: expected,
+            negative: { ...expected, $payload: { value: String(-value) } }
+        });
     });
 });
 

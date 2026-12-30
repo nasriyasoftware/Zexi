@@ -439,6 +439,16 @@ class DataEnvelope<K extends EnvelopeKind> {
                 return payload as EnvelopeMap[K];
             }
 
+            case 'bigint': {
+                if (!('value' in input) || typeof input.value !== 'string') {
+                    throw new TypeError(`Expected "value" to be a decimal string in the "${kind}" envelope.`);
+                }
+                if (!/^-?(?:0|[1-9]\d*)$/.test(input.value)) {
+                    throw new RangeError(`Expected a decimal integer, but got ${input.value}`);
+                }
+                return { value: input.value } as EnvelopeMap[K];
+            }
+
             case 'number': {
                 const payload: EnvelopeMap['number'] = {
                     value: ''
