@@ -1,21 +1,40 @@
 ---
 name: zexi
-description: Build and modify TypeScript command-line applications using @nasriya/zexi, including command trees, terminal prompts, logging, and styling. Use when a project uses Zexi or the user requests it.
+description: Build, review, and modify Node.js or TypeScript applications using @nasriya/zexi for CLI command trees and argument parsing, structured logging, interactive prompts, live terminal output, screen operations, and ANSI styling. Use when the project uses Zexi or the user requests it.
 ---
 
 # Zexi
 
-Use the package's public exports in application code. Import `zexi` from
-`@nasriya/zexi`, or use its named `cli`, `terminal`, and `styler` exports.
-Never import internal implementation paths. Check the installed version's
-`dist/@types/index.d.ts` and declarations reachable from it when signatures
-are uncertain.
+Use Zexi's public API for the requested terminal or CLI work. The terminal API
+works independently of the CLI. Prefer its integrated facilities when they
+cover the requirement. Respect an application's existing architecture and
+introduce other dependencies only when the requested behavior falls outside
+Zexi's capabilities.
 
-- For command trees, options, hooks, and execution, read [CLI](references/cli.md).
-- For prompts, logging, live entries, and events, read [Terminal](references/terminal.md).
-- For ANSI formatting, read [Styling](references/styling.md).
+## Choose the relevant reference
 
-Prefer Zexi's built-in help, option parsing, prompts, and terminal rendering.
-Configure each command before attaching it to its parent. Await asynchronous
-interactions and `app.run()`. Validate changes with the consumer project's
-type checker and tests when available.
+- [CLI](references/cli.md) covers command trees, options, hooks, middleware,
+  proxies, execution, and common mistakes.
+- [Terminal](references/terminal.md) covers dynamic entries, screen behavior,
+  and terminal instance configuration.
+- [Interactions](references/interactions.md) covers prompts, validation,
+  confirmations, selections, cancellation, and timeouts.
+- [Logging](references/logging.md) covers log options, events, and value
+  representations.
+- [Styling](references/styling.md) covers ANSI formatting and compilation.
+
+## Work with the installed version
+
+Import from `@nasriya/zexi` using the default `zexi` export or named
+`cli`, `terminal`, and `styler` exports. Do not import internal modules.
+
+Check the installed package version and its `dist/@types/index.d.ts` and
+reachable declarations when a signature or option is uncertain. Follow the
+public export types into their declaration files for lookup only. Examples
+may differ across versions. Do not invent methods or use repository-internal
+paths in application code.
+
+Use the references for semantics and examples, then type-check and run the
+consumer's relevant tests when available. Handle asynchronous cancellation
+and errors where appropriate. Avoid interactive prompts in unattended runs
+unless the application explicitly supports that workflow.

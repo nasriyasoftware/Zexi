@@ -1,38 +1,61 @@
 # Terminal
 
+Use `zexi.terminal` or the named `terminal` export for logging, interactive
+entries, and screen operations. No CLI application is required.
+
+## Live entries
+
 ```ts
 import { terminal } from '@nasriya/zexi';
 
-terminal.info('Starting');
-const name = await terminal.interactions.prompt({ message: 'Name: ' });
-if (name !== null) terminal.info(`Hello, ${name}`);
-const confirmed = await terminal.interactions.confirm('Continue?');
-if (confirmed === true) terminal.info('Confirmed');
+const progress = await terminal.interactions.createEntry({
+    template: 'Progress: ${value}%',
+    params: { value: 0 }
+});
+try {
+    progress.updateParams({ value: 50 });
+    progress.updateParams({ value: 100 });
+    progress.update('Complete');
+} finally {
+    progress.finalize();
+}
+await terminal.drain();
 ```
 
-`debug`, `info`, `warn`, `error`, and `fatal` return void and schedule
-output. Error and fatal use stderr when enabled. Use `terminal.drain()` to
-await queued terminal work when necessary. The `ansi: false` log option
-controls the printable value and does not guarantee an entirely ANSI-free line.
+Creation is asynchronous and can reject if screen initialization fails.
+Await it before updating the returned cell. A direct value can be passed as
+`{ value: 'Loading...' }`. Use `updateParams()` for template parameters and
+`update()` for replacement text. `finalize()` makes the entry final;
+`remove()` removes it. Choose the lifecycle appropriate to the UI and clean
+up entries when work ends or fails. Entry creation does not log by default.
+The second argument can opt in with `{ log: true, level: 'info' }`.
 
-Prompts return `string | null`; an empty string is a valid submission.
-Confirmation can return `true`, `false`, or `null`. Selection returns a
-status object, and successful selections contain an array:
+## Screen and queues
+
+`terminal.clear()` schedules a screen clear from the screen origin and emits
+a clear event when processed. It can remove output predating Zexi's entries.
+Screen initialization may query cursor position and use an alternate screen
+when position cannot be established safely. Avoid manually manipulating
+cursor sequences or writing around the managed screen.
+
+Logging methods and `clear()` return void. Use `await terminal.drain()` when
+queued terminal work must finish before proceeding or exiting. Interactive
+operations need an appropriate terminal. For redirected or CI output prefer
+ordinary logging and consider `{ print: false }` with log events for
+machine consumers. Check the installed API for terminal capabilities.
+
+## Independent configurations
 
 ```ts
-const result = await terminal.interactions.select({
-    message: 'Choose a target',
-    choices: [{ id: 'dev', label: 'Development' }, { id: 'prod', label: 'Production' }]
-});
-if (result.status === 'success') terminal.info(result.selected[0].id);
+import { terminal } from '@nasriya/zexi';
+
+const verbose = terminal.with({ logLevel: 'debug', includeMetadata: true });
+const quiet = terminal.with({ logLevel: 'warn' });
+verbose.debug('Diagnostics');
+quiet.warn('Check configuration');
 ```
 
-Check the installed declarations for timeout and cancellation behavior.
-For live output, await `terminal.interactions.createEntry()` and update the
-returned entry. Prefer ordinary logging for redirected or CI output.
-
-Subscribe with `terminal.events.on('log', handler)` and call the returned
-unsubscribe function when finished. Events cover Zexi logs and screen clears,
-not arbitrary writes or prompt input. The event system is shared across
-terminal instances. `terminal.with(options)` creates another configured
-terminal interface. `terminal.clear()` schedules a managed screen clear.
+Instances have independent logging settings and share the screen and event
+system. A listener on one instance can receive another instance's events.
+See [Logging](logging.md) for event semantics and
+[Interactions](interactions.md) for input.
