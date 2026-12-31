@@ -103,13 +103,11 @@ export type TerminalLogOptions = {
     print?: boolean;
 
     /**
-     * Determines whether ANSI escape sequences are retained in the rendered
+     * Determines whether the renderer introduces ANSI styling in the
      * log value stored as the event's `value.printable` field.
      *
-     * When disabled, the renderer is asked to omit styling and the resulting
-     * printable representation is stripped of ANSI escape sequences as a
-     * safeguard. This is useful when the caller needs plain text for capture,
-     * redirection, or a tool that does not interpret terminal styling.
+     * When disabled, the renderer omits its styling. ANSI sequences supplied
+     * in the input are preserved in the printable representation.
      *
      * This option does not change the event's original value or canonical
      * serialized value. The event's `value.printable` field reflects this

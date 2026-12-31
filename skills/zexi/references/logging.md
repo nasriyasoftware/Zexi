@@ -50,6 +50,6 @@ lossless reconstruction of arbitrary values or identical output across
 runtimes with different stack traces.
 
 The default printable target for debug is `debug` and for other levels is
-`json`. Override with `target` when appropriate. `ansi: false` removes ANSI
-from the printable value. Metadata, severity styling, and traces can still
+`json`. Override with `target` when appropriate. `ansi: false` disables
+renderer styling and preserves ANSI sequences in the input. Metadata, severity styling, and traces can still
 contain ANSI. The serialized representation is unaffected by this option.

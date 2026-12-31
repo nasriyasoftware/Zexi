@@ -28,6 +28,6 @@ with supported names. Pass `{ strict: true }` when invalid tags should
 be rejected. Check the installed declarations for supported tags.
 
 Styling returns strings. Pass them to terminal APIs as values. Do not
-write cursor-control sequences to manage live output. For plain printable
-log values use the log option `ansi: false`, noting that complete printed
-lines may still contain styling.
+write cursor-control sequences to manage live output. Use the log option
+`ansi: false` to omit renderer styling while preserving ANSI sequences in
+the input. Complete printed lines may still contain other styling.

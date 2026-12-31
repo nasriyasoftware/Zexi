@@ -239,7 +239,7 @@ terminal.info('Information.', { ansi: false });
 
 Log methods are synchronous. They do not need to be awaited, while prompts, confirmations, and dynamic terminal-entry creation remain asynchronous.
 
-The `ansi` option controls ANSI sequences in the event's `value.printable` representation and the corresponding log value. It leaves the event's `original` and `serialized` values unchanged, but `value.printable` reflects the option. It does not disable ANSI processing globally or guarantee that the entire printed line is ANSI-free; severity colors, metadata, or a trace may still contain ANSI sequences. Use `ansi: false` when the log value's printable representation should be plain.
+The `ansi` option controls styling introduced by the renderer. With `ansi: false`, ANSI sequences in the input are preserved. The option leaves the event's `original` and `serialized` values unchanged. Severity colors, metadata, or a trace may still contain ANSI sequences.
 
 ---
 

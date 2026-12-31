@@ -428,10 +428,7 @@ class TerminalLogService {
             /"(?:\\.|[^"\\])*"|\s+/g,
             part => part.startsWith('"') ? part : ''
         );
-        const printable = (() => {
-            const rendered = target === 'debug' ? debugRenderer() : json;
-            return ansiEnabled ? rendered : consoleStyler.strip(rendered);
-        })();
+        const printable = target === 'debug' ? debugRenderer() : json;
 
         const draft: TerminalLogEvent = {
             id: crypto.randomUUID(),

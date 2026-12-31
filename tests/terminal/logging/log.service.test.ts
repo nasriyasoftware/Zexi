@@ -446,7 +446,7 @@ describe("TerminalLogService", () => {
             expect(event.value.printable).toContain('"ready"');
         });
 
-        it("should strip ANSI sequences from the printable representation when ansi is false", async () => {
+        it("omits renderer styling when ansi is false", async () => {
             const listener = mock();
 
             ct.events.on("log.info", listener);
@@ -464,6 +464,21 @@ describe("TerminalLogService", () => {
 
             expect(event.value.printable).not.toMatch(/\x1B\[[0-9;]*m/);
         });
+
+        it.each(["json", "debug"] as const)(
+            "preserves input ANSI sequences with the %s renderer when ansi is false",
+            async target => {
+                const listener = mock();
+                ct.events.on("log.info", listener);
+
+                const colored = "\x1b[31mready\x1b[0m";
+                service.info(colored, { target, ansi: false, print: false });
+                await flushEvents();
+
+                const event = listener.mock.calls[0][0] as TerminalLogEvent;
+                expect(event.value.printable).toContain(colored);
+            }
+        );
     });
 
     // ---------------------------------------------------------------------

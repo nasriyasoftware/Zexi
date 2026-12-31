@@ -920,7 +920,7 @@ for normal Zexi terminal output.
 
 Using the terminal API keeps output integrated with Zexi's terminal infrastructure and event system.
 
-To disable ANSI escape sequences from terminal output, add the `ansi: false` option to any logging method:
+To disable renderer-generated ANSI styling, add the `ansi: false` option to any logging method:
 
 ```ts
 zexi.terminal.info("Building project...", { ansi: false });
@@ -933,14 +933,11 @@ enabled. Do not use `await` with these methods.
 
 When output is enabled and the configured log level allows it, `error()` and `fatal()` write through stderr. The other built-in logging levels write through stdout.
 
-The `ansi` option controls ANSI sequences in the log event's
-`value.printable` representation and the corresponding rendered log value. It
-does not disable ANSI processing globally; it leaves the event's `original`
-and `serialized` values unchanged, but `value.printable` reflects the option.
-It also does not guarantee that the entire printed line is ANSI-free, since
-severity colors, metadata, or a trace may still contain ANSI sequences. Use
-`{ ansi: false }` when the log value's printable representation should be
-plain, but do not rely on it to make every part of the terminal output plain.
+The `ansi` option controls styling introduced by the renderer in
+`value.printable` and the corresponding rendered log value. With
+`{ ansi: false }`, ANSI sequences supplied in the input are preserved.
+The option leaves `original` and `serialized` unchanged. Severity colors,
+metadata, and traces may still contain ANSI sequences.
 
 ---
 
@@ -1021,9 +1018,8 @@ captured origin. If the position cannot be established, Zexi may use an
 alternate terminal screen to avoid overwriting existing output.
 
 Screen-based behavior is intended for interactive terminals. For redirected,
-captured, or CI output, prefer ordinary logging. Use `{ ansi: false }` when
-the log value's printable representation should be plain; it does not
-guarantee that every part of the rendered line is ANSI-free. Do not manually
+captured, or CI output, prefer ordinary logging. Use `{ ansi: false }` to omit
+renderer styling. Input ANSI sequences and other terminal styling may remain. Do not manually
 write cursor-control escape sequences or manipulate the managed screen.
 
 ---
