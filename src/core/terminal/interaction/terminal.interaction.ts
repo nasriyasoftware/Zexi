@@ -760,8 +760,8 @@ class ZexiTerminalInteraction {
      * property. They must be non-blank and distinct after trimming.
      *
      * `options.choices.default` determines the result of a soft cancellation
-     * when Escape cancellation is enabled. The initial highlight remains on
-     * the cancel choice.
+     * when Escape cancellation is enabled. `options.choices.highlight`
+     * independently controls the initial highlight, which defaults to cancel.
      *
      * ---------------------------------------------------------------------
      * 🔷 RETURN VALUE
@@ -841,7 +841,11 @@ class ZexiTerminalInteraction {
      *
      * @param options.choices.default
      * Action returned on soft cancellation. Accepts `confirm` or `cancel`.
-     * Defaults to `cancel`. The initial highlight remains on the cancel choice.
+     * Defaults to `cancel`.
+     *
+     * @param options.choices.highlight
+     * Initially highlighted choice, either `confirm` or `cancel`.
+     * Defaults to `cancel`.
      *
      * @param options.choices.confirm
      * Affirmative label as a string or a record with a `label` property.

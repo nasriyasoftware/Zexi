@@ -1,3 +1,4 @@
+import { formatHelpOptions } from "./help.options";
 import zexiTerminal from "../../../../../../terminal/zexi.terminal";
 import CLIOptionManager from "../../../option/manager";
 import CLICommandManager from "./cli.cmd.manager";
@@ -774,10 +775,6 @@ class CLICommand<M extends CommandMode> {
             return nodes.map(cmd => cmd.name).join(' ');
         })();
 
-        const formatOption = (name: string, required: boolean): string => {
-            return required ? `<${name}>` : `[${name}]`;
-        };
-
         const lines: string[] = [];
         lines.push(`Command: ${fullPath}`);
 
@@ -843,29 +840,7 @@ class CLICommand<M extends CommandMode> {
         if (options.length > 0) {
             lines.push('');
             lines.push('Options:');
-            for (const option of options) {
-                const names = [`--${option.name}`];
-                if (option.abbrev) {
-                    names.push(`-${option.abbrev}`);
-                }
-
-                const valueHint = option.dataType === 'boolean'
-                    ? ''
-                    : ` ${formatOption(option.dataType, option.required)}`;
-
-                const details: string[] = [];
-                details.push(option.required ? 'required' : 'optional');
-                details.push(`type:${option.dataType}`);
-                if (option.defaultValue !== undefined) {
-                    details.push(`default:${String(option.defaultValue)}`);
-                }
-
-                if (option.description) {
-                    lines.push(`  ${names.join(', ')}${valueHint} - ${option.description} (${details.join(', ')})`);
-                } else {
-                    lines.push(`  ${names.join(', ')}${valueHint} (${details.join(', ')})`);
-                }
-            }
+            lines.push(...formatHelpOptions(options, process.stdout.columns ?? 80));
         }
 
         if (this.mode === 'static') {

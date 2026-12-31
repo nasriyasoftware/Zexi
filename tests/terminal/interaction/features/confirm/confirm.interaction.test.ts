@@ -89,6 +89,23 @@ describe("ConfirmFeature", () => {
     });
 
     describe("selection configuration", () => {
+        it.each(['confirm', 'cancel'] as const)("highlights %s independently of the Escape default", async (highlight) => {
+            selectSpy.mockResolvedValue(cancelled('soft'));
+            const defaultAction = highlight === 'confirm' ? 'cancel' : 'confirm';
+
+            const result = await ConfirmFeature.confirm(core, 'Continue?', {
+                choices: { highlight, default: defaultAction },
+                escapeBehavior: 'cancel'
+            });
+
+            const choices = selectSpy.mock.calls[0][0].choices;
+            expect(choices).toEqual([
+                { id: 'cancel_choice', label: 'No', ...(highlight === 'cancel' ? { isDefault: true } : {}) },
+                { id: 'confirm_choice', label: 'Yes', ...(highlight === 'confirm' ? { isDefault: true } : {}) }
+            ]);
+            expect(result).toBe(defaultAction === 'confirm');
+        });
+
         it("should build the default selection configuration", async () => {
             selectSpy.mockResolvedValue(
                 success('confirm_choice', 'Yes')
@@ -310,6 +327,19 @@ describe("ConfirmFeature", () => {
                 })
             ).rejects.toBeInstanceOf(TypeError);
 
+            expect(selectSpy).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            [true, TypeError],
+            ['   ', RangeError],
+            ['skip', TypeError]
+        ])("rejects an invalid highlight %s", async (highlight, errorType) => {
+            await expect(
+                ConfirmFeature.confirm(core, 'Continue?', {
+                    choices: { highlight: highlight as never }
+                })
+            ).rejects.toBeInstanceOf(errorType);
             expect(selectSpy).not.toHaveBeenCalled();
         });
 

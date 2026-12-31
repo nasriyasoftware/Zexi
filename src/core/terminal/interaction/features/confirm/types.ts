@@ -6,7 +6,7 @@ import type { TerminalSelectionEscapeBehavior } from "../../core/selection";
  * Options for the terminal's choice-based confirmation interaction.
  *
  * Confirmation presents two horizontal choices. The cancel choice appears
- * first and is initially highlighted. The confirm choice appears second.
+ * first and is initially highlighted by default. The confirm choice appears second.
  *
  * @since 1.0.4
  */
@@ -68,12 +68,21 @@ export type TerminalConfirmOptions = {
          * Action returned when Escape produces a soft cancellation.
          *
          * `confirm` resolves to `true` and `cancel` resolves to `false`.
-         * The initial highlight remains on the first, cancel choice.
+         * The initial highlight is controlled by `choices.highlight`.
          *
          * @default 'cancel'
          * @since 1.0.4
          */
         default?: 'confirm' | 'cancel';
+
+        /**
+         * Choice to highlight when the interaction begins.
+         * Highlighting does not submit the choice or affect Escape cancellation.
+         *
+         * @default 'cancel'
+         * @since 1.0.6
+         */
+        highlight?: 'confirm' | 'cancel';
 
         /**
          * Label for the affirmative choice.

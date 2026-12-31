@@ -76,7 +76,7 @@ const DEFAULT_FORMATS: TerminalSelectionConfigs['format'] = {
  * result mapping does not depend on the displayed text.
  *
  * The selection uses horizontal alignment and single-selection behavior.
- * With the current configuration, the first choice is initially highlighted.
+ * The first choice is initially highlighted unless `choices.highlight` is set.
  * The `choices.default` setting controls the result of a soft cancellation.
  *
  * ---------------------------------------------------------------------
@@ -189,8 +189,9 @@ export class ConfirmFeature extends SelectionFeature {
          * Selection validation trims labels and requires them to be unique.
          *
          * `choices.default` accepts `confirm` or `cancel` and updates the
-         * action used for soft cancellation. The choices remain in cancel,
-         * confirm order, so the first choice is initially highlighted.
+         * action used for soft cancellation. `choices.highlight` independently
+         * controls the initial highlight. The choices remain in cancel,
+         * confirm order.
          *
          * -----------------------------------------------------------------
          * 🔷 SELECTION OPTIONS
@@ -293,6 +294,24 @@ export class ConfirmFeature extends SelectionFeature {
                             this.#_defaultAction = choices.default;
                         } else {
                             throw new TypeError(`The confirm 'options.choices.default' property (when provided) is expected to be either "confirm" or "cancel", instead got ${choices.default}`);
+                        }
+                    }
+
+                    if (hasOwnProp(choices, 'highlight') && choices.highlight !== undefined) {
+                        if (typeof choices.highlight !== 'string') {
+                            throw new TypeError(`The confirm 'options.choices.highlight' property (when provided) is expected to be a string, instead got ${typeof choices.highlight}`);
+                        }
+
+                        if (choices.highlight.trim().length === 0) {
+                            throw new RangeError(`The confirm 'options.choices.highlight' property (when provided) must be a non-empty string, instead got a blank string`);
+                        }
+
+                        if (choices.highlight === 'confirm') {
+                            Object.assign(confirmChoice, { isDefault: true });
+                        } else if (choices.highlight === 'cancel') {
+                            Object.assign(cancelChoice, { isDefault: true });
+                        } else {
+                            throw new TypeError(`The confirm 'options.choices.highlight' property (when provided) is expected to be either "confirm" or "cancel", instead got ${choices.highlight}`);
                         }
                     }
 
@@ -421,8 +440,8 @@ export class ConfirmFeature extends SelectionFeature {
      * cancellation enabled. It resolves to the configured default action.
      * A hard cancellation, such as Ctrl+C, resolves to `null`.
      *
-     * The initial highlight remains on the first, cancel choice. The
-     * configured default action applies when a soft cancellation occurs.
+     * The initial highlight defaults to the cancel choice. The configured
+     * default action applies when a soft cancellation occurs.
      *
      * ---------------------------------------------------------------------
      * 🔷 LIFECYCLE AND ERRORS
