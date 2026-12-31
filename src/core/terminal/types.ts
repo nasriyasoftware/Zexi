@@ -1,3 +1,5 @@
+export type { default as TerminalCell } from "./screen/tom/cells/terminal.cell";
+
 /**
  * Logging levels supported by Zexi.
  *
